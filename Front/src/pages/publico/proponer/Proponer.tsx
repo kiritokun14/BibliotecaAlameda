@@ -12,7 +12,7 @@ import { TarjetaPerfil } from "../perfil/piezas";
 import { Campo } from "../perfil/secciones";
 import { iconosSeccion } from "../perfil/iconos";
 import { AyudaTramite, Chip, PasosTramite, RutaCredencial } from "../credencial/piezas";
-import { separarAreas } from "../espacios/datos";
+import type { RegresoPropuesta } from "../espacios/flujoPropuesta";
 import { HORARIO } from "../espacios/datosSesion";
 import PedirSesion from "../sesion/PedirSesion";
 import {
@@ -49,7 +49,7 @@ export default function Proponer() {
     return (
         <PaginaPublica>
             <EncabezadoPublico icono={iconosSeccion.propuestas} etiqueta="Propuestas" titulo={<>Propón una <span>actividad</span></>}
-                texto="Cuéntanos tu idea. Proponer no la aprueba ni reserva el espacio: el personal la revisa y te responde." />
+                texto="Cuéntanos tu idea. Puedes solicitar un espacio y dar seguimiento a la revisión de tu propuesta." />
             <section className={PAGINA}>
                 <div className="contacto-pila">
                     <PasosTramite nombres={pasosPropuesta} rutas={rutasPropuesta()} actual={1} pagina={1} />
@@ -96,13 +96,16 @@ export function EditarPropuesta() {
 
 function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?: SolicitudAtencion }) {
     const navegar = useNavigate();
-    const [datos, setDatos] = useState<DatosPropuesta>(inicial);
+    const ubicacion = useLocation();
+    const regreso = (ubicacion.state as RegresoPropuesta | null)?.reserva;
+    const [datos, setDatos] = useState<DatosPropuesta>(() => regreso?.datos ?? inicial);
     const [errores, setErrores] = useState<ErroresPropuesta>({});
     const bloqueo = useRef(false);
     const [guardando, setGuardando] = useState(false);
     const [errorEnvio, setErrorEnvio] = useState("");
+    const [motivoCambio, setMotivoCambio] = useState(regreso?.motivoCambio ?? "");
     const hoy = fechaHoyTepic();
-    const { solicitables } = separarAreas();
+    const flujoEspacio = { ruta: ubicacion.pathname + ubicacion.search, datos, motivoCambio, folio: regreso?.folio };
     const cambiar = <K extends keyof DatosPropuesta>(campo: K, valor: DatosPropuesta[K]) => setDatos((d) => ({ ...d, [campo]: valor }));
     const editando = !!anterior;
 
@@ -194,11 +197,15 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
                     </div>
                     <div className="perfil-fila">
                         <div className="perfil-campo">
-                            <label htmlFor="pro-espacio">Espacio que te gustaría<span>(opcional)</span></label>
-                            <select id="pro-espacio" value={datos.espacio} onChange={(e) => cambiar("espacio", e.target.value)}>
-                                <option value="">Que lo sugiera la biblioteca</option>
-                                {solicitables.map((a) => <option key={a.id} value={a.nombre}>{a.nombre}</option>)}
-                            </select>
+                            <strong>Espacio <span className="pro-opcional">(opcional)</span></strong>
+                            <p>{datos.espacio || "Por definir con la biblioteca"}</p>
+                            {regreso?.folio && <>
+                                <p role="status">Solicitud de espacio enviada a revisión.</p>
+                                <Link to={`/espacios/solicitud/${encodeURIComponent(regreso.folio)}`}>Ver solicitud de espacio</Link>
+                            </>}
+                            <Link to="/espacios?nueva=1" state={{ propuesta: flujoEspacio }} className="perfil-boton perfil-boton--contorno">
+                                {datos.espacio ? "Solicitar otro espacio" : "Reservar espacio"}
+                            </Link>
                         </div>
                         <Campo id="pro-material" etiqueta="Requerimientos" obligatorio={false} valor={datos.material} maximo={300}
                             marcador="Proyector, sillas, mesas…" alCambiar={(v) => cambiar("material", v)} />

@@ -69,6 +69,7 @@ async def errores_validacion(_request, error):
 
 
 @app.get("/salud")
+@app.get("/health")
 def salud():
     return {"estado": "disponible"}
 
