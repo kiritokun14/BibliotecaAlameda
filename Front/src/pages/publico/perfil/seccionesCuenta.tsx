@@ -24,6 +24,7 @@ import tarjetaCandado from "../../../assets/perfil/tarjeta-candado.svg";
 import progresoCirculo from "../../../assets/perfil/progreso-circulo.svg";
 
 import { GaleriaInsignias } from "../../../components/portal/Insignias";
+import CompartirInsignias from "./CompartirInsignias";
 import { insigniasDe } from "../../../servicios/insignias";
 import { FilaPerfil, ListaPerfil } from "./ListaPerfil";
 import { coincide, diaMes } from "./utilesLista";
@@ -221,6 +222,7 @@ export function Progreso({ menor = false, usuario }: { menor?: boolean; usuario:
     const r = datos.resumen;
     const vigente = !!r.credencial?.vigente; // sin credencial vigente, las asistencias nuevas no suman
     const s = siguienteNivel(r.total);
+    const insignias = insigniasDe({ asistencias: r.validas, clubes: r.insignias?.clubes ?? 0, talleres: r.insignias?.talleres ?? 0, credencial: vigente ? 1 : 0, propuestas: r.insignias?.propuestas ?? 0 });
     const estadoDe = (desde: number) => (r.total >= desde ? "alcanzado" : s?.desde === desde ? "en-progreso" : "pendiente");
     return (
         <>
@@ -263,7 +265,8 @@ export function Progreso({ menor = false, usuario }: { menor?: boolean; usuario:
             </TarjetaPerfil>
             <TarjetaPerfil color="verde" icono={tarjetaEstrella} titulo="Mis insignias"
                 texto="Se ganan solas al participar: cada una dice qué la desbloquea y cuánto te falta.">
-                <GaleriaInsignias insignias={insigniasDe({ asistencias: r.validas, clubes: r.insignias?.clubes ?? 0, talleres: r.insignias?.talleres ?? 0, credencial: vigente ? 1 : 0, propuestas: r.insignias?.propuestas ?? 0 })} />
+                <GaleriaInsignias insignias={insignias} />
+                {!menor && !sesionSimulada && <CompartirInsignias key={usuario} insignias={insignias} />}
             </TarjetaPerfil>
             <section className="perfil-panel" aria-labelledby="titulo-recompensas">
                 <EtiquetaPerfil id="titulo-recompensas" icono={iconosSeccion.progreso}>Mis recompensas</EtiquetaPerfil>

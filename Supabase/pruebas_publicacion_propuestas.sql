@@ -2,11 +2,12 @@
 BEGIN;
 DO $$
 #variable_conflict use_variable
+<<prueba>>
 DECLARE autor uuid:=gen_random_uuid(); personal uuid:=gen_random_uuid(); otro uuid:=gen_random_uuid();
  s_autor uuid:=gen_random_uuid(); s_personal uuid:=gen_random_uuid(); s_otro uuid:=gen_random_uuid();
  id_actual uuid; espacio_id uuid:=gen_random_uuid(); r jsonb; viejo jsonb; folio text; rechazo boolean;
  registro jsonb:='{"nombres":"Prueba agenda","primerApellido":"Temporal","fechaNacimiento":"2000-01-01","telefono":"3110000000","aceptaAviso":true,"domicilio":{"calle":"Prueba","numeroExterior":"sin número","coloniaLocalidad":"Prueba","codigoPostal":"63000","municipio":"Tepic","estadoProvincia":"Nayarit"}}';
- datos jsonb; propuesta_id uuid:=gen_random_uuid(); version_propuesta timestamptz; total_antes integer;
+ datos jsonb; propuesta_id uuid:=gen_random_uuid(); version_propuesta timestamptz; total_antes integer; folio_reserva text;
 BEGIN
  FOREACH id_actual IN ARRAY ARRAY[autor,personal,otro] LOOP
   INSERT INTO auth.users(id,email,email_confirmed_at,raw_user_meta_data)
@@ -48,14 +49,30 @@ BEGIN
  IF NOT rechazo THEN RAISE EXCEPTION 'Aceptó cupo excesivo'; END IF;
  RESET ROLE;
  IF (SELECT count(*) FROM public.actividad)<>total_antes THEN RAISE EXCEPTION 'Quedó actividad huérfana'; END IF;
+ INSERT INTO public."solicitudEspacio"("propositoVisita","cantidadPersonas","espacioSolicitadoId",
+  "fechaInicioSolicitado","fechaFinSolicitado","estadoSolicitud","solicitadoPor","autorizadoPor",
+  "nombreResponsable","telefonoContacto","correoContacto","tipoSolicitud","espacioAcordadoId","inicioAcordado","finAcordado")
+ VALUES('Taller',20,espacio_id,'2035-06-12 10:00-07','2035-06-12 11:00-07','aprobada',autor,personal,
+  'Prueba','3110000000','reserva@example.invalid','uso_espacio',espacio_id,'2035-06-12 10:00-07','2035-06-12 11:00-07')
+ RETURNING "solicitudEspacio".folio INTO folio_reserva;
  SET LOCAL ROLE authenticated;
+ IF public.consultar_reserva_propuesta(propuesta_id,datos->>'espacio','2035-06-12','10:00','11:00') IS DISTINCT FROM folio_reserva
+ THEN RAISE EXCEPTION 'No encontro el folio de la reserva'; END IF;
+ IF public.consultar_reserva_propuesta(propuesta_id,datos->>'espacio','2035-06-12','10:00','11:30') IS NOT NULL
+ THEN RAISE EXCEPTION 'Encontro una reserva con otro horario'; END IF;
+ rechazo:=false;
+ BEGIN PERFORM public.publicar_propuesta(datos||jsonb_build_object('folioEspacio',folio_reserva,'fin','11:30')); EXCEPTION WHEN SQLSTATE 'P2002' THEN rechazo:=true; END;
+ IF NOT rechazo THEN RAISE EXCEPTION 'Acepto el folio para otro horario'; END IF;
  r:=public.publicar_propuesta(datos); folio:=r->>'folio';
  IF r->>'estado'<>'publicada' OR jsonb_array_length(r->'sesiones')<>1 THEN RAISE EXCEPTION 'No publicó la sesión'; END IF;
  viejo:=public.publicar_propuesta(datos);
  IF viejo->>'folio'<>folio THEN RAISE EXCEPTION 'Duplicó reintento'; END IF;
  RESET ROLE;
  IF (SELECT count(*) FROM public.actividad)<>total_antes+1 THEN RAISE EXCEPTION 'Duplicó actividad'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public."propuestaEvento" p JOIN public.actividad a ON a.id=p."actividadId" WHERE p.id=propuesta_id AND a.folio=folio) THEN RAISE EXCEPTION 'No vinculó propuesta'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public."propuestaEvento" p JOIN public.actividad a ON a.id=p."actividadId" WHERE p.id=propuesta_id AND a.folio=prueba.folio) THEN RAISE EXCEPTION 'No vinculó propuesta'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public."solicitudEspacio" q JOIN public."sesionActividad" sa ON sa.id=q."sesionAsignadaId"
+  JOIN public.actividad a ON a.id=sa."actividadId" WHERE q.folio=folio_reserva AND a.folio=prueba.folio)
+ THEN RAISE EXCEPTION 'No vinculo la reserva a la sesion'; END IF;
  SET LOCAL ROLE anon;
  r:=public.agenda_publica(jsonb_build_object('identificador',folio,'desde','2035-06-12'));
  IF r->>'total'<>'1' THEN RAISE EXCEPTION 'No aparece en agenda pública'; END IF;
@@ -69,7 +86,11 @@ BEGIN
  SELECT "actualizadoEn" INTO version_propuesta FROM public."propuestaEvento" WHERE id=propuesta_id;
  SET LOCAL ROLE authenticated;
  rechazo:=false;
- BEGIN PERFORM public.publicar_propuesta(datos||jsonb_build_object('id',propuesta_id,'actualizadoEn',version_propuesta)); EXCEPTION WHEN object_not_in_prerequisite_state THEN rechazo:=true; END;
+ datos:=datos||jsonb_build_object('id',propuesta_id,'actualizadoEn',version_propuesta);
+ BEGIN PERFORM public.publicar_propuesta(datos||jsonb_build_object('folioEspacio',folio_reserva)); EXCEPTION WHEN SQLSTATE 'P2002' THEN rechazo:=true; END;
+ IF NOT rechazo THEN RAISE EXCEPTION 'Reutilizo la reserva vinculada'; END IF;
+ rechazo:=false;
+ BEGIN PERFORM public.publicar_propuesta(datos-'folioEspacio'); EXCEPTION WHEN SQLSTATE 'P2003' THEN rechazo:=true; END;
  IF NOT rechazo THEN RAISE EXCEPTION 'Doble reserva'; END IF;
  RESET ROLE;
 END; $$;

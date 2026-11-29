@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import PaginaPublica, { EncabezadoPublico } from "../../../components/portal/PaginaPublica";
 import { TarjetaPerfil } from "../perfil/piezas";
 import { iconosSeccion } from "../perfil/iconos";
@@ -29,11 +29,15 @@ import notaInfo from "../../../assets/perfil/nota-info.svg";
 // Sin sesión se puede explorar todo; para solicitar se pide iniciar sesión. Una solicitud es por un espacio.
 // Con una solicitud en proceso (en revisión o con un cambio propuesto), entrar a Espacios lleva directo a su seguimiento,
 // como en Credencial (Aldahir, 20 nov); desde el seguimiento, «Pedir otro espacio» abre el mapa con ?nueva=1.
+import type { FlujoPropuesta } from "./flujoPropuesta";
+
 const estadoCorto = { disponible: "Disponible", ludico: "Solo lúdicas", condiciones: "Con condiciones" } as const;
 
 export default function Espacios() {
     const sesion = useSesion();
     const navegar = useNavigate();
+    const ubicacion = useLocation();
+    const flujo = ubicacion.state as { propuesta?: FlujoPropuesta } | null;
     const [parametros, setParametros] = useSearchParams();
     const [nueva] = useState(() => parametros.get("nueva") === "1");
     const inicial = zonaPorSlug(parametros.get("espacio") ?? "");
@@ -75,7 +79,7 @@ export default function Espacios() {
         const nuevo = elegido === id ? null : id;
         setElegido(nuevo);
         const slug = nuevo ? espaciosEvento[nuevo]?.slug : undefined;
-        setParametros({ ...(slug ? { espacio: slug } : {}), ...(nueva ? { nueva: "1" } : {}) }, { replace: true });
+        setParametros({ ...(slug ? { espacio: slug } : {}), ...(nueva ? { nueva: "1" } : {}) }, { replace: true, state: flujo });
     }
     function verDisponibilidad(d: Disponibilidad) {
         const nueva = resaltar === d ? null : d;
@@ -93,7 +97,8 @@ export default function Espacios() {
                 texto="Elige en el mapa el espacio de la biblioteca que necesitas y solicítalo en línea." />
             <section className="contacto-seccion contacto-seccion--crema cred-pagina esp-pagina">
                 <div className="contacto-pila">
-                    <PasosTramite nombres={pasosEspacio} rutas={rutasEspacio(slug)} actual={1} pagina={1} solicitar={!!sesion && !!slug} />
+                    <PasosTramite nombres={pasosEspacio} rutas={rutasEspacio(slug, nueva)} estadoNavegacion={flujo} actual={1} pagina={1} solicitar={!!sesion && !!slug} />
+                    {flujo?.propuesta && <Link to={flujo.propuesta.ruta} state={{ reserva: flujo.propuesta }} className="perfil-boton perfil-boton--contorno">Volver a mi propuesta</Link>}
                     {revisando ? (
                         <section className="esp-mapa esp-seguimiento__carga" aria-live="polite">
                             <EsqueletoDetalle texto="Revisando tus solicitudes…" />
@@ -130,7 +135,7 @@ export default function Espacios() {
                             {zona && evento ? (
                                 <section className="esp-tarjeta" aria-label={`Detalle de ${zona.nombre}`}>
                                     <DetalleEspacio key={zona.id} zona={zona}>
-                                        <AccionEspacio sesion={sesion} slug={evento.slug} enLinea={enLinea} alVolver={() => elegir(zona.id)} />
+                                        <AccionEspacio sesion={sesion} slug={evento.slug} enLinea={enLinea} flujo={flujo} alVolver={() => elegir(zona.id)} />
                                     </DetalleEspacio>
                                 </section>
                             ) : (
@@ -161,7 +166,7 @@ export default function Espacios() {
 }
 
 // La acción del espacio elegido: solicitarlo (con sesión), iniciar sesión (sin ella) o, si aún no se registra en línea, a quién llamar
-function AccionEspacio({ sesion, slug, enLinea, alVolver }: { sesion: string | null | undefined; slug: string; enLinea: Set<string> | null; alVolver: () => void }) {
+function AccionEspacio({ sesion, slug, enLinea, flujo, alVolver }: { sesion: string | null | undefined; slug: string; enLinea: Set<string> | null; flujo: { propuesta?: FlujoPropuesta } | null; alVolver: () => void }) {
     const volver = <button type="button" className="perfil-boton perfil-boton--contorno" onClick={alVolver}>Ver los demás</button>;
     if (sesion === undefined) return null;
     if (sesion !== null && enLinea && !enLinea.has(slug)) {
@@ -177,7 +182,7 @@ function AccionEspacio({ sesion, slug, enLinea, alVolver }: { sesion: string | n
         <div className="perfil-acciones">
             {sesion === null
                 ? <Link to="/iniciar-sesion" className="perfil-boton">Iniciar sesión</Link>
-                : <Link to={`/espacios/solicitar?espacio=${slug}`} className="perfil-boton">Solicitarlo</Link>}
+                : <Link to={`/espacios/solicitar?espacio=${slug}`} state={flujo} className="perfil-boton">Solicitarlo</Link>}
             {volver}
         </div>
     );

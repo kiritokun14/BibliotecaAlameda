@@ -21,8 +21,8 @@ import circulo2 from "../../../assets/credencial/tarjeta-circulo-2.svg";
 const nombresPasos = ["Información", "Solicitud", "Seguimiento"];
 const rutasPasos = ["/credencial", "/credencial/solicitud", "/credencial/seguimiento"];
 // Otro trámite (Espacios) pasa sus propios `nombres` y `rutas`.
-export function PasosTramite({ actual, pagina, solicitar = false, nombres = nombresPasos, rutas = rutasPasos }: {
-    actual: number; pagina: number; solicitar?: boolean; nombres?: string[]; rutas?: string[];
+export function PasosTramite({ actual, pagina, solicitar = false, nombres = nombresPasos, rutas = rutasPasos, estadoNavegacion }: {
+    actual: number; pagina: number; solicitar?: boolean; nombres?: string[]; rutas?: string[]; estadoNavegacion?: unknown;
 }) {
     return (
         <nav className="cred-pasos-franja" aria-label="Pasos del trámite">
@@ -40,7 +40,7 @@ export function PasosTramite({ actual, pagina, solicitar = false, nombres = nomb
                     return (
                         <li key={nombre} className={`cred-paso cred-paso--${estado}${numero === pagina ? " cred-paso--aqui" : ""}`}
                             aria-current={numero === pagina ? "page" : undefined}>
-                            {visitable && numero !== pagina ? <Link to={rutas[i]} className="cred-paso__enlace">{contenido}</Link> : contenido}
+                            {visitable && numero !== pagina ? <Link to={rutas[i]} state={estadoNavegacion} className="cred-paso__enlace">{contenido}</Link> : contenido}
                         </li>
                     );
                 })}

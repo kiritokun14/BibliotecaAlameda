@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import "./Asistente.css";
-import { LIMITE_PREGUNTA, PREGUNTAS_SUGERIDAS, type Conversacion, type Mensaje } from "./conversacion";
+import { guardarLecturaAsistente, recuperarLecturaAsistente, LIMITE_PREGUNTA, PREGUNTAS_SUGERIDAS, type Conversacion, type Mensaje } from "./conversacion";
 import type { RespuestaAsistente } from "./servicio";
 import { EtiquetaPerfil } from "../../pages/publico/perfil/piezas";
 import cabeceraCirculo1 from "../../assets/asistente/cabecera-circulo-1.svg";
@@ -39,19 +39,27 @@ type PanelProps = {
 // Ventana del asistente. Compacta: esquina inferior derecha. Expandida: al centro, sobre un velo.
 export default function PanelAsistente({ modo, conversacion, alExpandir, alContraer, alMinimizar, alCerrar }: PanelProps) {
     const expandido = modo === "expandido";
-    const { mensajes, ocupado } = conversacion;
+    const { mensajes, ocupado, preguntar } = conversacion;
     const [texto, setTexto] = useState("");
     const entrada = useRef<HTMLInputElement>(null);
     const hilo = useRef<HTMLDivElement>(null);
 
-    // Al abrir (o al cambiar de tamaño) el cursor queda listo para escribir
-    useEffect(() => { entrada.current?.focus(); }, [modo]);
+    const lecturaGuardada = useRef<number | null | undefined>(undefined);
+    const ultimosMensajes = useRef(mensajes);
 
-    // Cada mensaje nuevo se ve sin tener que desplazarse
-    useEffect(() => {
+    useLayoutEffect(() => {
         const caja = hilo.current;
-        if (caja) caja.scrollTop = caja.scrollHeight;
+        if (!caja) return;
+        if (lecturaGuardada.current === undefined) lecturaGuardada.current = recuperarLecturaAsistente();
+        if (ultimosMensajes.current !== mensajes) lecturaGuardada.current = null;
+        ultimosMensajes.current = mensajes;
+        if (lecturaGuardada.current === null) caja.scrollTop = caja.scrollHeight;
+        else caja.scrollTo({ top: lecturaGuardada.current, behavior: "instant" });
     }, [mensajes]);
+
+    useEffect(() => {
+        if (!window.matchMedia("(max-width: 600px)").matches) entrada.current?.focus();
+    }, [modo]);
 
     // Escape: la ventana grande vuelve a la compacta; la compacta se minimiza
     useEffect(() => {
@@ -67,7 +75,7 @@ export default function PanelAsistente({ modo, conversacion, alExpandir, alContr
     function enviar(evento: FormEvent) {
         evento.preventDefault();
         if (!texto.trim() || ocupado) return;
-        conversacion.preguntar(texto);
+        preguntar(texto);
         setTexto("");
     }
 
@@ -76,8 +84,15 @@ export default function PanelAsistente({ modo, conversacion, alExpandir, alContr
         entrada.current?.focus();
     }
 
-    // Al abrir una fuente desde la ventana grande, se contrae para que se vea la página
-    const alAbrirFuente = expandido ? alContraer : undefined;
+    function alNavegar(evento: MouseEvent<HTMLAnchorElement>, esFuente = false) {
+        if (evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+        if (window.matchMedia("(max-width: 600px)").matches) {
+            if (esFuente) {
+                guardarLecturaAsistente(hilo.current?.scrollTop ?? 0);
+                alMinimizar();
+            }
+        } else if (expandido) alContraer();
+    }
 
     const panel = (
         <section
@@ -104,7 +119,7 @@ export default function PanelAsistente({ modo, conversacion, alExpandir, alContr
                     <div ref={hilo} className="panel-asistente__conversacion" role="log" aria-live="polite" aria-label="Conversación con el asistente">
                         <div className="panel-asistente__hilo">
                             {mensajes.length === 0 ? (
-                                <Bienvenida expandido={expandido} alElegir={conversacion.preguntar} />
+                                <Bienvenida expandido={expandido} alElegir={preguntar} />
                             ) : (
                                 mensajes.map((mensaje, i) => (
                                     <MensajeConversacion
@@ -114,7 +129,8 @@ export default function PanelAsistente({ modo, conversacion, alExpandir, alContr
                                         expandido={expandido}
                                         conversacion={conversacion}
                                         alReformular={reformular}
-                                        alAbrirFuente={alAbrirFuente}
+                                        alNavegar={alNavegar}
+                                        alPreguntar={preguntar}
                                     />
                                 ))
                             )}
@@ -293,14 +309,16 @@ function MensajeConversacion({
     expandido,
     conversacion,
     alReformular,
-    alAbrirFuente,
+    alNavegar,
+    alPreguntar,
 }: {
     mensaje: Mensaje;
     ultimo: boolean;
     expandido: boolean;
     conversacion: Conversacion;
     alReformular: () => void;
-    alAbrirFuente?: () => void;
+    alNavegar?: (evento: MouseEvent<HTMLAnchorElement>, esFuente?: boolean) => void;
+    alPreguntar: (pregunta: string) => void;
 }) {
     if (mensaje.autor === "persona") {
         return (
@@ -330,13 +348,13 @@ function MensajeConversacion({
                     <button type="button" className="boton-asistente boton-asistente--verde" onClick={() => conversacion.reintentar(mensaje.id)} disabled={conversacion.ocupado}>
                         Reintentar
                     </button>
-                    <Link to="/contacto" className="boton-asistente boton-asistente--contorno" onClick={alAbrirFuente}>Ir a Contacto</Link>
+                    <Link to="/contacto" className="boton-asistente boton-asistente--contorno" onClick={alNavegar}>Ir a Contacto</Link>
                 </div>
             </BurbujaAsistente>
         );
     }
 
-    return <Respuesta respuesta={mensaje.respuesta} ultimo={ultimo} expandido={expandido} conversacion={conversacion} alReformular={alReformular} alAbrirFuente={alAbrirFuente} />;
+    return <Respuesta respuesta={mensaje.respuesta} ultimo={ultimo} expandido={expandido} conversacion={conversacion} alReformular={alReformular} alNavegar={alNavegar} alPreguntar={alPreguntar} />;
 }
 
 function Respuesta({
@@ -345,14 +363,16 @@ function Respuesta({
     expandido,
     conversacion,
     alReformular,
-    alAbrirFuente,
+    alNavegar,
+    alPreguntar,
 }: {
     respuesta: RespuestaAsistente;
     ultimo: boolean;
     expandido: boolean;
     conversacion: Conversacion;
     alReformular: () => void;
-    alAbrirFuente?: () => void;
+    alNavegar?: (evento: MouseEvent<HTMLAnchorElement>, esFuente?: boolean) => void;
+    alPreguntar: (pregunta: string) => void;
 }) {
     switch (respuesta.tipo) {
         case "insuficiente":
@@ -363,7 +383,7 @@ function Respuesta({
                         Puedes reformular tu pregunta o ir a Contacto para comunicarte con la biblioteca.
                     </p>
                     <div className="burbuja-asistente__acciones">
-                        <Link to={respuesta.contacto ?? "/contacto"} className="boton-asistente boton-asistente--verde" onClick={alAbrirFuente}>
+                        <Link to={respuesta.contacto ?? "/contacto"} className="boton-asistente boton-asistente--verde" onClick={alNavegar}>
                             Hablar con el personal
                         </Link>
                         <button type="button" className="boton-asistente boton-asistente--contorno" onClick={alReformular}>
@@ -380,7 +400,7 @@ function Respuesta({
                         Para consultas sobre datos personales, contacta al personal. En Mi perfil puedes consultar tus propios trámites.
                     </p>
                     <div className="burbuja-asistente__acciones">
-                        <Link to={respuesta.contacto ?? "/contacto"} className="boton-asistente boton-asistente--verde" onClick={alAbrirFuente}>
+                        <Link to={respuesta.contacto ?? "/contacto"} className="boton-asistente boton-asistente--verde" onClick={alNavegar}>
                             Hablar con el personal
                         </Link>
                     </div>
@@ -430,7 +450,7 @@ function Respuesta({
                             {respuesta.fuentes.map((fuente) => (
                                 <li key={fuente.id ?? fuente.titulo}>
                                     {fuente.ruta ? (
-                                        <Link to={fuente.ruta} className="fuente-asistente" onClick={alAbrirFuente}>
+                                        <Link to={fuente.ruta} className="fuente-asistente" onClick={evento => alNavegar?.(evento, true)}>
                                             {fuente.titulo}
                                         </Link>
                                     ) : (
@@ -449,7 +469,7 @@ function Respuesta({
                             <ul>
                                 {respuesta.siguientes.map((s) => (
                                     <li key={s}>
-                                        <button type="button" className="siguiente-asistente" onClick={() => conversacion.preguntar(s)} disabled={conversacion.ocupado}>{s}</button>
+                                        <button type="button" className="siguiente-asistente" onClick={() => alPreguntar(s)} disabled={conversacion.ocupado}>{s}</button>
                                     </li>
                                 ))}
                             </ul>

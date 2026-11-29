@@ -191,7 +191,14 @@ function BotonAsistente() {
                 alExpandir={() => setVentana("expandida")}
                 alContraer={() => setVentana("compacta")}
                 // Minimizar conserva la conversación y deja la burbuja en la orilla
-                alMinimizar={() => { setVentana("cerrada"); setMinimizado(true); }}
+                alMinimizar={() => {
+                    try {
+                        sessionStorage.setItem(CLAVE_VENTANA, "cerrada");
+                        localStorage.setItem(CLAVE, JSON.stringify({ posicion, minimizado: true }));
+                    } catch { /* almacenamiento no disponible */ }
+                    setVentana("cerrada");
+                    setMinimizado(true);
+                }}
                 // Cerrar termina la conversación y regresa la pastilla
                 alCerrar={() => { conversacion.nuevaConsulta(); setVentana("cerrada"); setMinimizado(false); }}
             />
@@ -259,6 +266,7 @@ function BotonAsistente() {
                             className="asistente__boton"
                             draggable={false}
                             aria-haspopup="dialog"
+                            aria-label="Abrir el asistente"
                             onClick={(e) => { if (!evitarClicTrasArrastre(e)) setVentana("compacta"); }}
                         >
                             {/* Contorno dorado que gira: se anima con transform, sin redibujar */}

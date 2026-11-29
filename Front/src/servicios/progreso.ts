@@ -150,3 +150,21 @@ export function disponibilidad(r: Pick<Recompensa, 'estado' | 'existencias'>) {
     if (r.existencias <= 5) return { texto: 'Pocas', tono: 'dorado' as const };
     return { texto: 'Disponible', tono: 'verde' as const };
 }
+
+export type PuestoRanking = { puesto: number; nombre: string; participaciones: number };
+export type MiSemanaRanking = {
+    puesto: number | null;
+    fila: number | null;
+    participaciones: number;
+    oculta: boolean;
+};
+export type RankingSemanal = {
+    inicio: string;
+    fin: string;
+    puestos: PuestoRanking[];
+    miSemana?: MiSemanaRanking;
+};
+
+export const consultarRanking = () => pedirApi<RankingSemanal>('/progreso/ranking-semanal');
+export const consultarMiRanking = () => pedir<RankingSemanal>('/progreso/mio/ranking');
+export const guardarPrivacidadRanking = (oculta: boolean) => pedir<{ oculta: boolean }>('/progreso/mio/ranking', 'PUT', { oculta });

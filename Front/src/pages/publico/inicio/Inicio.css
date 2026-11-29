@@ -30,6 +30,10 @@
 .seccion-inicio--blanca { background: #fff; }
 .seccion-inicio--marfil { background: #fffdf8; }
 
+/* El ranking ocupa la quinta sección y conserva su encabezado verde. */
+.inicio-secciones > :is(.seccion-inicio, .ranking-seccion):nth-child(odd) { background-color: #e4efeb; }
+.inicio-secciones > :is(.seccion-inicio, .ranking-seccion):nth-child(even) { background-color: #f7f5f0; }
+
 /* El bloque redondeado de color */
 .bloque {
   position: relative;
@@ -45,12 +49,14 @@
   border-radius: 40px;
 }
 
-.bloque--verde {
+.bloque--verde,
+.inicio-secciones > .seccion-inicio:nth-child(odd) > .bloque {
   background: linear-gradient(140deg, #0b3b33 0%, #1f6b5c 71.429%);
   box-shadow: 0 24px 56px rgba(22, 79, 68, 0.35);
 }
 
-.bloque--guinda {
+.bloque--guinda,
+.inicio-secciones > .seccion-inicio:nth-child(even) > .bloque {
   background: linear-gradient(145deg, #611232 0%, #9b2247 71.429%);
   box-shadow: 0 24px 56px rgba(107, 21, 54, 0.35);
 }
@@ -1109,6 +1115,10 @@
   gap: 24px;
   padding: 40px 64px;
 }
+
+.inicio-secciones .cifra strong { color: #fffdf8; }
+.inicio-secciones .cifra p { color: #f6eeda; }
+.inicio-secciones .cifras__filete { background: rgba(255, 253, 248, 0.35); }
 
 .cifras__rama {
   top: 12px;

@@ -16,6 +16,22 @@ export const LIMITE_PREGUNTA = 500;
 // La conversación se guarda en esta pestaña (sessionStorage): sobrevive al cambiar de página
 // o al minimizar, y se borra al cerrar la pestaña. No se guarda nada en el servidor desde aquí.
 const CLAVE = "biblioteca-asistente-conversacion";
+const CLAVE_LECTURA = "biblioteca-asistente-lectura";
+
+export function guardarLecturaAsistente(posicion: number) {
+    try { sessionStorage.setItem(CLAVE_LECTURA, String(posicion)); } catch { /* almacenamiento no disponible */ }
+}
+
+export function recuperarLecturaAsistente(): number | null {
+    try {
+        const valor = sessionStorage.getItem(CLAVE_LECTURA);
+        sessionStorage.removeItem(CLAVE_LECTURA);
+        return valor !== null && Number.isFinite(Number(valor)) ? Number(valor) : null;
+    } catch {
+        return null;
+    }
+}
+
 
 let contador = 0;
 const nuevoId = () => `${Date.now().toString(36)}-${(contador++).toString(36)}`;

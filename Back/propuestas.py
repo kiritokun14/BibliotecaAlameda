@@ -111,6 +111,22 @@ class PublicacionPropuesta(DatosActividad):
     inicio: time
     fin: time
     confirmacion: Literal[True]
+    folioEspacio: Annotated[str, StringConstraints(pattern=r'^SE-[0-9]{4,}$', max_length=32)] | None = None
+
+
+@router.get('/{propuesta_id}/reserva-publicacion')
+def consultar_reserva_publicacion(propuesta_id: UUID, espacio: Annotated[str, Query(min_length=1, max_length=150)],
+                                 fecha: date, inicio: time, fin: time, cliente: Cliente, response: Response):
+    response.headers['Cache-Control'] = 'private, no-store'
+    try:
+        folio = cliente.rpc('consultar_reserva_propuesta', {
+            'propuesta_id': str(propuesta_id), 'espacio': espacio, 'fecha': fecha.isoformat(),
+            'inicio': inicio.isoformat(), 'fin': fin.isoformat(),
+        }).execute().data
+    except APIError as error:
+        estado = {'42501': 403, 'P0002': 404}.get(error.code, 503)
+        raise HTTPException(estado, 'No se pudo consultar la reserva aprobada.') from None
+    return {'folio': folio}
 
 
 @router.post('/{propuesta_id}/publicar')
@@ -119,7 +135,7 @@ def publicar(propuesta_id: UUID, datos: PublicacionPropuesta, cliente: Cliente, 
     # Una única transacción enlaza la propuesta y publica; no quedan borradores huérfanos.
     try:
         return cliente.rpc('publicar_propuesta', {'datos': {
-            'id': str(propuesta_id), **datos.model_dump(mode='json'),
+            'id': str(propuesta_id), **datos.model_dump(mode='json', exclude_none=True),
         }}).execute().data
     except Exception as error:
         if isinstance(error, APIError):
@@ -127,6 +143,9 @@ def publicar(propuesta_id: UUID, datos: PublicacionPropuesta, cliente: Cliente, 
                 '42501': (403, 'Necesitas permisos de resolución y publicación; no puedes publicar tu propia propuesta.'),
                 'P0002': (404, 'No se encontró la propuesta.'),
                 '40001': (409, 'La propuesta cambió. Recarga antes de publicar.'),
+                'P2001': (409, 'Aprueba la propuesta de evento antes de publicarla.'),
+                'P2002': (409, 'Revisa que el folio corresponda a una reserva aprobada de la persona proponente, para el mismo espacio y horario, y que todavía no tenga una actividad vinculada.'),
+                'P2003': (409, 'El espacio ya está reservado para ese horario. Revisa el espacio y el horario acordados o elige otro horario.'),
                 '55000': (409, 'La propuesta debe estar aprobada y el espacio disponible en ese horario.'),
                 '23514': (422, 'Revisa la programación, el cupo y el acuerdo institucional.'),
                 '22023': (422, 'Revisa los campos enviados.'),

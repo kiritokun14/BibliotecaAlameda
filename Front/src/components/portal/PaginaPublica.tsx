@@ -41,8 +41,11 @@ function ubicarAlCambiar(pathname: string) {
 }
 
 export default function PaginaPublica({ children, alCambiarSesion }: PaginaPublicaProps) {
-    const { pathname } = useLocation();
-    useEffect(() => { ubicarAlCambiar(pathname); }, [pathname]);
+    const { pathname, hash } = useLocation();
+    useEffect(() => {
+        ubicarAlCambiar(pathname);
+        if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }, [pathname, hash]);
     return (
         <div className="pagina-inicio pagina-publica" style={{ "--foto-franja": `url("${fotoFranja(pathname)}")` } as CSSProperties}>
             <a className="saltar-contenido" href="#contenido">Saltar al contenido</a>

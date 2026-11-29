@@ -97,6 +97,16 @@ export function PiePortal() {
                         </nav>
                     ))}
                     <div>
+                        <h2>Equipo de desarrollo</h2>
+                        <ul>
+                            <li>Díaz García Stephanie Yamilé</li>
+                            <li>López Águila Roberto</li>
+                            <li>González Fránquez Luis Ángel</li>
+                            <li>Hernández Medina Jesús Aldahir</li>
+                            <li>Benitez Gonzales Valeria</li>
+                        </ul>
+                    </div>
+                    <div>
                         <h2>Síguenos</h2>
                         <ul className="redes redes--grandes">
                             {redes.map((red) => (

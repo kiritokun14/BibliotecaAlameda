@@ -43,10 +43,10 @@ Ejecuta cada archivo completo, en este orden, desde el SQL Editor de un proyecto
 | 28 | `progreso_recompensas.sql` | Progreso por participación (una por sesión con asistencia «presente» y credencial vigente ese día), niveles Inicial / Lector activo / Lector constante, ajustes con motivo, y recompensas: asignación con autorización de la Dirección, entrega y cancelación. Requiere `asistencia_actividades.sql` | HU-28 / HU-29 |
 | 29 | `credencial_al_atender.sql` | Al marcar como «atendida» una solicitud de credencial se registra la credencial validada (emisión el día del cotejo, vigencia de 2 años); corrige las solicitudes atendidas que se quedaron sin credencial. Requiere `atencion_credenciales_propuestas.sql` | HU-14 / HU-28 |
 | 30 | `insignias_progreso.sql` | Insignias del perfil: el resumen de progreso agrega participaciones válidas en clubes y talleres (curso cuenta como taller; categoría sin importar mayúsculas) y propuestas aprobadas. Requiere `progreso_recompensas.sql` | HU-28 |
-| 31 | `perfil_seguimiento_hu08.sql` | Amplía el perfil propio con domicilio y contacto del responsable. Requiere `perfil_propio.sql` y `registro_usuarios.sql`. | HU-08 / CU-08 |
-| 32 | `hu08_seguimiento_personal.sql` | Añade la marca propia de asistencia a Mis eventos cuando la lista se cierra. Requiere `inscripcion_propia.sql` y `asistencia_actividades.sql`. | HU-08 / CU-08 |
-
-| 33 | `reacciones_contenido.sql` | Reacciones y conteo de compartidos en contenidos publicados. Requiere `publicacion_contenidos.sql` | Lecturas y reacciones |
+| 31 | `ranking_insignias.sql` | Ranking público semanal por participaciones válidas, con nombres de pila de cuentas adultas activas, posición privada y opción de ocultarse. Requiere `insignias_progreso.sql` | Insignias |
+| 32 | `perfil_seguimiento_hu08.sql` | Amplía el perfil propio con domicilio y contacto del responsable. Requiere `perfil_propio.sql` y `registro_usuarios.sql`. | HU-08 / CU-08 |
+| 33 | `hu08_seguimiento_personal.sql` | Añade la marca propia de asistencia a Mis eventos cuando la lista se cierra. Requiere `inscripcion_propia.sql` y `asistencia_actividades.sql`. | HU-08 / CU-08 |
+| 34 | `reacciones_contenido.sql` | Reacciones y conteo de compartidos en contenidos publicados. Requiere `publicacion_contenidos.sql` | Lecturas y reacciones |
 
 Los pasos 3 a 5 contienen modelos provisionales que el paso 6 sustituye; deben ejecutarse igual,
 porque el 6 parte de ellos.

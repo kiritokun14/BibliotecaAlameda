@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import PaginaPublica, { EncabezadoPublico } from "../../../components/portal/PaginaPublica";
 import { mensajeError } from "../../../servicios/api";
 import { enviarSolicitud, hoyLocal, type TipoSolicitudEspacio } from "../../../servicios/espacios";
@@ -19,6 +19,8 @@ import notaInfoDorada from "../../../assets/perfil/nota-info-dorada.svg";
 // Espacios · paso 2: fecha y datos (plantilla C, como la solicitud de Credencial; Aldahir, 20 nov 2026).
 // /espacios/solicitar?espacio=slug → formulario (qué necesitas, cuándo, cuántas personas y para qué) | el espacio elegido + ayuda.
 // Enviar no reserva el espacio: el personal revisa la agenda y responde. Al enviar se va al seguimiento de la solicitud.
+import type { FlujoPropuesta, RegresoPropuesta } from "./flujoPropuesta";
+
 const vacio: DatosSolicitud = { tipo: "uso_espacio", fecha: "", horaInicio: "", horaFin: "", personas: "", motivo: "", institucion: "" };
 const ORDEN: (keyof ErroresSolicitud)[] = ["fecha", "horaInicio", "horaFin", "personas", "institucion", "motivo"];
 
@@ -27,6 +29,7 @@ export default function Solicitar() {
     const [parametros] = useSearchParams();
     const slug = parametros.get("espacio") ?? "";
     const zona = zonaPorSlug(slug);
+    const flujo = useLocation().state as { propuesta?: FlujoPropuesta } | null;
 
     if (sesion === null) {
         return (
@@ -35,7 +38,7 @@ export default function Solicitar() {
             </PaginaPublica>
         );
     }
-    if (!zona) return <Navigate to="/espacios" replace />;
+    if (!zona || !espaciosEvento[zona.id]) return <Navigate to={flujo?.propuesta ? "/espacios?nueva=1" : "/espacios"} state={flujo} replace />;
 
     return (
         <PaginaPublica>
@@ -43,25 +46,43 @@ export default function Solicitar() {
                 texto="Dinos cuándo y para qué lo necesitas; el personal revisa la agenda y te responde." />
             <section className="contacto-seccion contacto-seccion--crema cred-pagina esp-pagina">
                 <div className="contacto-pila">
-                    <PasosTramite nombres={pasosEspacio} rutas={rutasEspacio(slug)} actual={2} pagina={2} solicitar />
-                    <Formulario slug={slug} />
+                    <PasosTramite nombres={pasosEspacio} rutas={rutasEspacio(slug, !!flujo?.propuesta)} estadoNavegacion={flujo} actual={2} pagina={2} solicitar />
+                    <Formulario key={slug} slug={slug} propuesta={flujo?.propuesta} />
                 </div>
             </section>
         </PaginaPublica>
     );
 }
 
-function Formulario({ slug }: { slug: string }) {
+function Formulario({ slug, propuesta }: { slug: string; propuesta?: FlujoPropuesta }) {
     const navegar = useNavigate();
     const zona = zonaPorSlug(slug)!;
     const evento = espaciosEvento[zona.id];
     const hoy = hoyLocal();
-    const [datos, setDatos] = useState(vacio);
+    const [datos, setDatos] = useState<DatosSolicitud>(() => propuesta ? {
+        ...vacio, fecha: propuesta.datos.fecha, horaInicio: propuesta.datos.horaInicio,
+        horaFin: propuesta.datos.horaFin, personas: propuesta.datos.participantes,
+        motivo: propuesta.datos.descripcion.slice(0, 300),
+    } : vacio);
     const [errores, setErrores] = useState<ErroresSolicitud>({});
     const [enviando, setEnviando] = useState(false);
     const [errorEnvio, setErrorEnvio] = useState("");
     const bloqueo = useRef(false);
     const cambiar = (campo: keyof DatosSolicitud, valor: string) => setDatos((d) => ({ ...d, [campo]: valor }));
+
+    function continuar(folio: string) {
+        if (!propuesta) {
+            navegar(`/espacios/solicitud/${encodeURIComponent(folio)}`, { state: { enviada: true } });
+            return;
+        }
+        const estado: RegresoPropuesta = { reserva: {
+            ...propuesta, folio, datos: {
+                ...propuesta.datos, espacio: zona.nombre, fecha: datos.fecha,
+                horaInicio: datos.horaInicio, horaFin: datos.horaFin,
+            },
+        } };
+        navegar(propuesta.ruta, { replace: true, state: estado });
+    }
 
     function enviar(e: FormEvent) {
         e.preventDefault();
@@ -73,7 +94,7 @@ function Formulario({ slug }: { slug: string }) {
         bloqueo.current = true; setEnviando(true); setErrorEnvio("");
         if (sesionSimulada) {
             const s = guardarSimulada(datos, { slug, nombre: zona.nombre });
-            navegar(`/espacios/solicitud/${s.folio}`, { state: { enviada: true } });
+            continuar(s.folio);
             return;
         }
         // Se registra en el servidor; si falla, lo escrito se conserva para reintentar
@@ -81,7 +102,7 @@ function Formulario({ slug }: { slug: string }) {
             tipo: datos.tipo, areaId: slug, fecha: datos.fecha, horaInicio: datos.horaInicio, horaFin: datos.horaFin,
             personas: Number(datos.personas), motivo: datos.motivo.trim(), institucion: datos.institucion.trim() || undefined,
         })
-            .then((s) => { recordarSolicitud(s); navegar(`/espacios/solicitud/${encodeURIComponent(s.folio)}`, { state: { enviada: true } }); })
+            .then((s) => { recordarSolicitud(s); continuar(s.folio); })
             .catch((error) => { setErrorEnvio(mensajeError(error)); bloqueo.current = false; setEnviando(false); });
     }
 
@@ -98,7 +119,7 @@ function Formulario({ slug }: { slug: string }) {
                 <fieldset className="cred-grupo" disabled={enviando}>
                     <legend className="cred-grupo__titulo">¿Qué necesitas?</legend>
                     <div className="perfil-opciones cred-opciones-tipo">
-                        {opciones.map((o) => (
+                        {opciones.filter(o => !propuesta || o.valor === "uso_espacio").map((o) => (
                             <label key={o.valor} className={`perfil-opcion${datos.tipo === o.valor ? " perfil-opcion--activa" : ""}`}>
                                 <input type="radio" name="tipo" value={o.valor} checked={datos.tipo === o.valor} onChange={() => cambiar("tipo", o.valor)} />
                                 <strong>{o.titulo}</strong>
@@ -144,7 +165,7 @@ function Formulario({ slug }: { slug: string }) {
                 {errorEnvio && <p className="cred-error-campo" role="alert">No pudimos enviar tu solicitud: {errorEnvio}</p>}
                 <div className="perfil-acciones">
                     <button type="submit" className="perfil-boton" disabled={enviando}>{enviando ? "Enviando…" : "Enviar solicitud"}</button>
-                    <Link to={`/espacios?espacio=${slug}`} className="perfil-boton perfil-boton--contorno">Cambiar de espacio</Link>
+                    <Link to={`/espacios?espacio=${slug}&nueva=1`} state={{ propuesta }} className="perfil-boton perfil-boton--contorno">Volver al mapa de espacios</Link>
                 </div>
                 <p className="solo-lectores" role="status">{enviando ? "Enviando, espera un momento." : ""}</p>
             </form>
