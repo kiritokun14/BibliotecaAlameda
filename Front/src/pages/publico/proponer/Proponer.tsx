@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import PaginaPublica, { EncabezadoPublico } from "../../../components/portal/PaginaPublica";
 import { EsqueletoDetalle } from "../../../components/portal/Esqueleto";
@@ -12,9 +12,10 @@ import { TarjetaPerfil } from "../perfil/piezas";
 import { Campo } from "../perfil/secciones";
 import { iconosSeccion } from "../perfil/iconos";
 import { AyudaTramite, Chip, PasosTramite, RutaCredencial } from "../credencial/piezas";
-import type { RegresoPropuesta } from "../espacios/flujoPropuesta";
+import type { FlujoPropuesta, RegresoPropuesta } from "../espacios/flujoPropuesta";
 import { HORARIO } from "../espacios/datosSesion";
 import PedirSesion from "../sesion/PedirSesion";
+import EspacioPropuesta from "./EspacioPropuesta";
 import ElegirImagen, { FotoElegida } from "./ElegirImagen";
 import {
     cancelarPropuestaSimulada, estadoDePropuesta, etapasPropuesta, propuestaPublicada, textoPublicada, guardarPropuestaSimulada, pasosPropuesta, pasosRutaPropuesta,
@@ -106,7 +107,7 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
     const [errorEnvio, setErrorEnvio] = useState("");
     const [motivoCambio, setMotivoCambio] = useState(regreso?.motivoCambio ?? "");
     const hoy = fechaHoyTepic();
-    const flujoEspacio = { ruta: ubicacion.pathname + ubicacion.search, datos, motivoCambio, folio: regreso?.folio };
+    const flujoEspacio: FlujoPropuesta = { ruta: ubicacion.pathname + ubicacion.search, datos, motivoCambio, folio: regreso?.folio };
     const cambiar = <K extends keyof DatosPropuesta>(campo: K, valor: DatosPropuesta[K]) => setDatos((d) => ({ ...d, [campo]: valor }));
     const editando = !!anterior;
 
@@ -147,7 +148,7 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
 
     return (
         <div className="contacto-columnas contacto-columnas--nuevo">
-            <form className="formulario-contacto cred-formulario esp-formulario" onSubmit={enviar} noValidate aria-labelledby="titulo-propuesta" aria-busy={guardando}>
+            <form className="formulario-contacto cred-formulario esp-formulario pro-formulario" onSubmit={enviar} noValidate aria-labelledby="titulo-propuesta" aria-busy={guardando}>
                 {anterior && <div className="perfil-campo"><label htmlFor="pro-motivo-cambio">Motivo de la modificación</label><textarea id="pro-motivo-cambio" value={motivoCambio} onChange={e => setMotivoCambio(e.target.value)} maxLength={1000} required /></div>}
                 <h2 id="titulo-propuesta" className="formulario-contacto__titulo">{editando ? "Edita tu propuesta" : "Tu propuesta"}</h2>
 
@@ -203,21 +204,12 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
                         <Campo id="pro-horaInicio" etiqueta="Desde" tipo="time" obligatorio={false} valor={datos.horaInicio} alCambiar={(v) => cambiar("horaInicio", v)} error={errores.horaInicio} />
                         <Campo id="pro-horaFin" etiqueta="Hasta" tipo="time" obligatorio={false} valor={datos.horaFin} alCambiar={(v) => cambiar("horaFin", v)} error={errores.horaFin} />
                     </div>
-                    <div className="perfil-fila">
-                        <div className="perfil-campo">
-                            <strong>Espacio <span className="pro-opcional">(opcional)</span></strong>
-                            <p>{datos.espacio || "Por definir con la biblioteca"}</p>
-                            {regreso?.folio && <>
-                                <p role="status">Solicitud de espacio enviada a revisión.</p>
-                                <Link to={`/espacios/solicitud/${encodeURIComponent(regreso.folio)}`}>Ver solicitud de espacio</Link>
-                            </>}
-                            <Link to="/espacios?nueva=1" state={{ propuesta: flujoEspacio }} className="perfil-boton perfil-boton--contorno">
-                                {datos.espacio ? "Solicitar otro espacio" : "Reservar espacio"}
-                            </Link>
-                        </div>
-                        <Campo id="pro-material" etiqueta="Requerimientos" obligatorio={false} valor={datos.material} maximo={300}
-                            marcador="Proyector, sillas, mesas…" alCambiar={(v) => cambiar("material", v)} />
+                    <div className="perfil-campo">
+                        <span className="pro-etiqueta perfil-campo__etiqueta--icono" style={{ "--icono": `url("${iconosSeccion.espacios}")` } as CSSProperties}>Espacio</span>
+                        <EspacioPropuesta flujo={flujoEspacio} />
                     </div>
+                    <Campo id="pro-material" etiqueta="Requerimientos" obligatorio={false} valor={datos.material} maximo={300} icono={iconosSeccion.propuestas}
+                        marcador="Proyector, sillas, mesas…" alCambiar={(v) => cambiar("material", v)} />
                 </fieldset>
 
                 <fieldset className="cred-grupo" disabled={guardando}>
@@ -228,9 +220,11 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
                         <Campo id="pro-telefono" etiqueta="Teléfono" tipo="tel" modoTeclado="numeric" maximo={10} valor={datos.telefono}
                             marcador="10 dígitos" alCambiar={(v) => cambiar("telefono", v.replace(/\D/g, ""))} error={errores.telefono} />
                     </div>
+                    <div className="pro-confirma">
                     {casilla("abiertaAlPublico", "La actividad será abierta al público.")}
                     {casilla("sinFinesDeLucro", "La actividad será sin fines de lucro.")}
                     {casilla("acepta", "Entiendo que enviar la propuesta no la aprueba ni reserva el espacio y que es mi responsabilidad revisar el seguimiento de mi solicitud.")}
+                    </div>
                 </fieldset>
 
                 {errorEnvio && <p className="cred-error-campo" role="alert">{editando ? "No pudimos guardar tus cambios: " : "No pudimos enviar tu propuesta: "}{errorEnvio}</p>}

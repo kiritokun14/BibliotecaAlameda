@@ -3247,6 +3247,41 @@
 
 /* 1. Formulario: la página crece con él (no es área ajustada); «(opcional…)» en gris junto al título del grupo */
 .pagina-publica .pro-opcional { color: #6b675e; font-size: 13px; font-weight: 600; }
+/* Grupos separados por una línea (el legend flota para que no se monte en el borde del fieldset) */
+.pagina-publica .pro-formulario .cred-grupo { gap: 14px; }
+.pagina-publica .pro-formulario .cred-grupo__titulo { float: left; width: 100%; }
+.pagina-publica .pro-formulario .cred-grupo + .cred-grupo { margin-top: 8px; padding-top: 20px; border-top: 1px solid #efebe2; }
+.pagina-publica .pro-formulario .esp-fila-tres { align-items: start; }
+.pagina-publica .pro-formulario .pro-etiqueta { display: flex; gap: 8px; font-size: 14px; font-weight: 700; line-height: 20px; }
+/* Espacio elegido: foto | estado, nombre, cupo y folio | acciones; sin espacio, punteado con su insignia */
+.pagina-publica .pro-espacio {
+  display: grid; grid-template-columns: 168px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 14px;
+  border: 1px solid #e2ded5; border-radius: 20px; background: linear-gradient(120deg, #fffdf8, #f6eeda); animation: detalle-entrada 0.35s ease-out;
+}
+.pagina-publica .pro-espacio__foto { display: block; width: 100%; height: 116px; object-fit: cover; border: 2px solid #e6d194; border-radius: 14px; box-sizing: border-box; }
+.pagina-publica .pro-espacio__insignia {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #164f44; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #f2e3b8;
+}
+.pagina-publica .pro-espacio__insignia img { width: 24px; height: 24px; filter: brightness(0) invert(1); }
+.pagina-publica .pro-espacio__textos { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.pagina-publica .pro-espacio__textos .cred-chip { margin-bottom: 3px; background: #fff; }
+.pagina-publica .pro-espacio__textos strong { color: #164f44; font-size: 17px; line-height: 23px; }
+.pagina-publica .pro-espacio__textos p { margin: 0; color: #5c574d; font-size: 13.5px; line-height: 19px; }
+.pagina-publica .pro-espacio__textos b { color: #161a1d; overflow-wrap: anywhere; }
+.pagina-publica .pro-espacio__acciones { display: flex; flex-direction: column; gap: 8px; min-width: 150px; }
+.pagina-publica .pro-espacio__acciones .perfil-boton { width: 100%; box-sizing: border-box; text-align: center; white-space: nowrap; }
+.pagina-publica .pro-espacio--vacio { grid-template-columns: auto minmax(0, 1fr) auto; padding: 18px; border: 2px dashed #d9c48a; background: #fffdf8; }
+/* Confirmaciones en su recuadro */
+.pagina-publica .pro-confirma { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border: 1px solid #e2ded5; border-radius: 16px; background: #f7f5f0; }
+@media (max-width: 600px) {
+  .pagina-publica .pro-espacio, .pagina-publica .pro-espacio--vacio { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pagina-publica .pro-espacio__foto { height: 150px; }
+  .pagina-publica .pro-espacio--vacio { justify-items: center; text-align: center; }
+  .pagina-publica .pro-espacio--vacio .pro-espacio__textos { align-items: center; }
+  .pagina-publica .pro-espacio__acciones { width: 100%; }
+  .pagina-publica .pro-espacio__acciones .perfil-boton { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .pagina-publica .pro-espacio { animation: none; } }
 /* La columna derecha acompaña al bajar (Aldahir, 21 nov), justo debajo de la barra fija */
 .pagina-publica .pro-lateral { position: sticky; top: 84px; align-self: start; }
 
