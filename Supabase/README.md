@@ -47,6 +47,7 @@ Ejecuta cada archivo completo, en este orden, desde el SQL Editor de un proyecto
 | 32 | `hu08_seguimiento_personal.sql` | Añade la marca propia de asistencia a Mis eventos cuando la lista se cierra. Requiere `inscripcion_propia.sql` y `asistencia_actividades.sql`. | HU-08 / CU-08 |
 
 | 33 | `reacciones_contenido.sql` | Reacciones y conteo de compartidos en contenidos publicados. Requiere `publicacion_contenidos.sql` | Lecturas y reacciones |
+| 34 | `estadisticas_participacion.sql` | Reporte por periodo y ámbito. Captura agregada de visitas generales e incidencias. Requiere `agenda_actividades.sql` y `asistencia_actividades.sql`. | HU-22 / T-116 |
 
 Los pasos 3 a 5 contienen modelos provisionales que el paso 6 sustituye; deben ejecutarse igual,
 porque el 6 parte de ellos.
@@ -89,6 +90,8 @@ HU-20 / T-099: `asistencia_actividades.sql` registra asistencia por sesión y su
 HU-28 / HU-29: `progreso_recompensas.sql` calcula el progreso desde la asistencia y registra asignación, entrega y cancelación de recompensas. `pruebas_progreso_recompensas.sql` (con `ROLLBACK`) comprueba niveles, sesiones sin credencial, correcciones, ajustes, existencias, doble asignación y permisos, después del paso 28.
 
 HU-08 / CU-08: en una copia de pruebas, ejecuta `pruebas_perfil_propio.sql`, `pruebas_perfil_seguimiento_hu08.sql` y `pruebas_hu08_seguimiento_personal.sql` después de las migraciones correspondientes. Las pruebas terminan con `ROLLBACK`. El recorrido de la pantalla se describe en [HU-08.md](../HU-08.md).
+
+HU-22 / T-116: `pruebas_estadisticas_participacion.sql` verifica fuentes, ámbito, fechas y capturas agregadas después del paso 34. Usa una copia de pruebas. El recorrido se describe en [T-116-INFORME.md](../T-116-INFORME.md).
 
 T-094, complemento de solicitudes: `t094_correcciones_solicitudes.sql` agrega versiones completas, motivo obligatorio, corrección propia y control de concurrencia para propuestas y espacios. Aplicar después de las migraciones vigentes de propuestas y espacios y revisar con el equipo. `pruebas_t094_solicitudes.sql` comprueba los cuatro criterios con ROLLBACK. Ver `../T-094-INFORME.md`; la aplicación en CECANbd y la revisión de Aldahir siguen pendientes.
 
