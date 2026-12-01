@@ -428,9 +428,14 @@ function EditarLista({ lista, guardar, guardarCambio, actualizar, demo = false }
         <div className="pz-columnas">
             <Tarjeta icono="grupo" id="pasar-lista" titulo={cerrada ? 'Registro de asistencia' : 'Personas inscritas'} className="pz-pendientes"
                 texto={cerrada ? 'Para cambiar una marca, usa Corregir: queda en el historial' : lectura ? 'La lista se abre cuando empieza la sesión' : 'Marca a cada persona; puedes guardar y seguir después'}
-                accion={!lectura && !cerrada && sinMarcar.length > 0 ? <div className="pz-acciones pz-acciones--fila">
-                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarPendientes('presente')}>Pendientes a presentes</button>
-                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarPendientes('ausente')}>Pendientes a ausentes</button>
+                accion={!lectura && !cerrada && sinMarcar.length > 0 ? <div>
+                    <div className="pz-acciones pz-acciones--fila">
+                        <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando}
+                            aria-describedby="alcance-marcas-en-grupo" onClick={() => marcarPendientes('presente')}>Todos presentes</button>
+                        <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando}
+                            aria-describedby="alcance-marcas-en-grupo" onClick={() => marcarPendientes('ausente')}>Todos ausentes</button>
+                    </div>
+                    <p id="alcance-marcas-en-grupo" className="pz-acciones__nota">Solo para quienes faltan por marcar.</p>
                 </div> : undefined}>
                 {personas.length > 0 && <Buscador etiqueta="Buscar persona" placeholder="Nombre de la persona" valor={buscarPersona} alCambiar={setBuscarPersona}>
                     <FiltrosAvanzados activos={verMarca !== 'todas' ? 1 : 0} alQuitar={() => setVerMarca('todas')} grupos={[
