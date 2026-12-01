@@ -12,6 +12,7 @@ export function useCarrusel(contenido?: unknown) {
     // Calcula en qué "página" va según cuánto se ha desplazado
     const actualizar = useCallback(() => {
         if (!pista) return;
+        if (!pista.clientWidth) return; // sin ancho (al redimensionar o cambiar el zoom): dividir entre 0 daba Infinity y tiraba la página
         const paginas = Math.max(1, Math.ceil(pista.scrollWidth / pista.clientWidth));
         const maximo = pista.scrollWidth - pista.clientWidth;
         const avance = maximo > 0 ? pista.scrollLeft / maximo : 0;

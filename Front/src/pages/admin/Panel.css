@@ -1584,7 +1584,9 @@ a.panel-submenu__item.active {
     .panel-principal { min-height: 0; overflow: hidden; }
     .panel-cabecera { flex-shrink: 0; height: 72px; padding-inline: 32px; }
     .panel-desplazamiento { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-    .panel-contenido { padding: 32px; }
+    /* Tope de ancho y alto: al alejar el navegador el contenido se centra y no se alarga (30 nov 2026); las dos columnas
+       (`.pz-columnas`) se detienen en 780 px de alto */
+    .panel-contenido { box-sizing: border-box; width: 100%; max-width: 1480px; margin-inline: auto; padding: 32px; }
     .panel-desplazamiento .pie-portal { --margen-portal: 32px; }
     .panel-desplazamiento .pie-portal__contenido { gap: 28px; }
     .panel-desplazamiento .pie-portal__logos { padding-right: 24px; }

@@ -18,11 +18,15 @@
   background: radial-gradient(circle at 0% 0%, var(--pz-luz-1), transparent 32%), radial-gradient(circle at 100% 100%, var(--pz-luz-2), transparent 38%), #fff;
 }
 .pz-saludo::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--pz-franja); }
-.pz-saludo__textos { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+/* Ventana angosta o navegador acercado: los textos nunca bajan de 260 px; si no caben junto a las cifras, estas pasan abajo
+   a lo ancho (antes el texto quedaba en una tira y la tarjeta se alargaba) */
+.pz-saludo__textos { display: flex; flex: 1 1 260px; flex-direction: column; gap: 4px; min-width: 0; }
 .pz-saludo__fecha { color: var(--pz-primario); font-size: 13.5px; font-weight: 700; }
 .pz-saludo h2 { color: var(--pz-texto); font-size: 27px; line-height: 33px; font-weight: 700; }
 .pz-saludo__textos > p:last-child { color: var(--pz-gris); font-size: 14.5px; line-height: 21px; }
-.pz-saludo__cifras { display: flex; flex: none; gap: 10px; }
+.pz-saludo__cifras { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 10px; max-width: 100%; }
+.pz-saludo { flex-wrap: wrap; }
+@media (max-width: 1300px) { .pz-saludo__cifras { flex: 1 1 auto; } .pz-saludo__cifras > * { flex: 1 1 150px; } }
 .pz-cifra {
   display: flex; align-items: center; gap: 12px; min-width: 150px; min-height: 72px; padding: 10px 16px 10px 12px; box-sizing: border-box; text-align: left;
   border: 1px solid transparent; border-radius: 16px; background: var(--pz-claro); color: var(--pz-primario); font-family: inherit; cursor: pointer;
@@ -86,10 +90,15 @@
    dentro de su tarjeta, así la columna derecha acompaña siempre a la de pendientes y terminan a la par. */
 @media (min-width: 1301px) {
   .panel .panel-desplazamiento:has(.pz-columnas) { container-type: size; scroll-snap-type: y proximity; scroll-padding-top: 32px; }
-  .pz-columnas { height: max(520px, calc(100cqh - 64px)); grid-template-rows: minmax(0, 1fr); margin-bottom: 32px; scroll-snap-align: start; } /* 32 px abajo: queda encuadrada */
+  .pz-columnas { height: max(520px, min(calc(100cqh - 64px), 780px)); grid-template-rows: minmax(0, 1fr); margin-bottom: 32px; scroll-snap-align: start; } /* 32 px abajo: queda encuadrada */
   .pz-columnas > * { min-height: 0; }
   .panel-contenido:has(.pz-columnas) { scroll-snap-align: start; } /* arriba de todo también se encuadra: al cargar no salta a la lista */
   .pz-pendientes, .pz-lateral { height: 100%; }
+}
+/* Navegador alejado (ventana de más de 1000 px de alto, 30 nov 2026): las columnas miden lo que su contenido, entre 520 y
+   900 px, para no dejar tarjetas huecas. Las que reparten su alto (calendario, vista previa, mapa) siguen en 780 px. */
+@media (min-width: 1301px) and (min-height: 1000px) {
+  .pz-columnas:not(:has([class*="cal-"], .pz-previa__marco, .pz-mapa)) { height: auto; min-height: 520px; max-height: min(calc(100cqh - 64px), 900px); }
 }
 .pz-columnas { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: stretch; }
 .pz-lateral { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
@@ -1224,7 +1233,9 @@ body .panel.panel--paleta .cn-acceso[aria-pressed="true"] { border-color: var(--
 }
 @media (max-width: 700px) {
   .pz-pagina { gap: 20px; }
-  .pz-saludo { flex-direction: column; align-items: stretch; padding: 20px 16px; }
+  .pz-saludo { flex-direction: column; flex-wrap: nowrap; align-items: stretch; padding: 20px 16px; }
+  .pz-saludo__textos, .pz-saludo__cifras { flex: none; }
+  .pz-saludo__cifras > * { flex: 1 1 130px; min-width: 130px; }
   .pz-saludo h2 { font-size: 24px; line-height: 30px; }
   .pz-cifra { flex: 1; min-width: 0; }
   .pz-accesos { grid-template-columns: minmax(0, 1fr); }

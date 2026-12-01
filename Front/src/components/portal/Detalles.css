@@ -12,6 +12,21 @@
   .pagina-publica > :is(.encabezado-portal, .navegacion, main, .pie-portal) { zoom: 0.9; }
 }
 
+/* ---------- Tope de alto: alejar el navegador no estira nada (30 nov 2026) ----------
+   Las secciones que miden «el alto de la pantalla» usan --alto-vista en lugar de 100vh: al 100 % es la pantalla completa y,
+   al alejar el navegador (80, 67, 50 %) o en monitores muy altos, se detiene en 950 px. NUNCA usar 100vh en height o
+   min-height de una sección del portal. Si la página es más corta que la ventana, el pie se queda abajo. */
+.pagina-publica { --alto-vista: min(100vh, 950px); display: flex; flex-direction: column; min-height: 100vh; }
+/* overflow-x: clip: las plantas de los costados no crean scroll horizontal en ventanas angostas (y no rompe lo sticky) */
+.pagina-publica > main { flex: 1 0 auto; width: 100%; min-width: 0; overflow-x: clip; }
+/* las áreas de trabajo (Credencial, Espacios, Notificaciones) reparten su alto entre tarjetas: se detienen antes */
+.pagina-publica :is(.cred-pagina, .notif-cuerpo) { --alto-vista: min(100vh, 780px); }
+.pagina-publica > .pie-portal { margin-top: auto; }
+@media (min-width: 1025px) and (min-height: 951px) {
+  /* con el tope, el bloque ya no llena la ventana: el scroll lo centra en vez de pegarlo a la barra */
+  .pagina-publica .portada ~ .seccion-inicio:not(:has(.cifras)) { scroll-snap-align: center; }
+}
+
 
 
 /* ---------- Franja guinda superior: los tres logos y las mismas luces del pie ---------- */
@@ -217,7 +232,7 @@
 /* Portada: ocupa el alto de la pantalla bajo la franja y el menú, con el contenido centrado
    (antes asomaba una franja crema abajo y se veía descuadrada). 100vh se divide entre 0.9 por el zoom. */
 @media (min-width: 1025px) {
-  .pagina-publica .portada { min-height: calc((100vh - 118px) / 0.9); box-sizing: border-box; }
+  .pagina-publica .portada { min-height: calc((var(--alto-vista) - 118px) / 0.9); box-sizing: border-box; }
 }
 
 /* ---------- Botones de la portada (Koha y Acerca de) ----------
@@ -263,7 +278,7 @@
   html:has(.pagina-publica .portada) { scroll-snap-type: y proximity; scroll-padding-top: 61px; }
   .pagina-publica .encabezado-portal { scroll-snap-align: start; } /* arriba del todo: franja + menú + portada llenan la pantalla */
   .pagina-publica .seccion-inicio:not(:has(.cifras)) {
-    min-height: calc((100vh - 61px) / 0.9);
+    min-height: calc((var(--alto-vista) - 61px) / 0.9);
     box-sizing: border-box;
     align-items: center;
     padding-top: 32px;
@@ -290,16 +305,16 @@
 @media (min-width: 1025px) {
   .pagina-publica .seccion-inicio:not(:has(.cifras)) { padding-top: 0; padding-bottom: 0; }
   .pagina-publica .seccion-inicio:not(:has(.cifras)) > .bloque {
-    min-height: calc((100vh - 125px) / 0.9);
+    min-height: calc((var(--alto-vista) - 125px) / 0.9);
     justify-content: center;
     box-sizing: border-box;
   }
   /* Después de la portada no hay bloque arriba: se agregan los 32 px que faltan para que también sean 64 */
-  .pagina-publica .portada + .seccion-inicio { padding-top: 32px; min-height: calc((100vh - 61px) / 0.9 + 32px); }
+  .pagina-publica .portada + .seccion-inicio { padding-top: 32px; min-height: calc((var(--alto-vista) - 61px) / 0.9 + 32px); }
 }
 @media (min-width: 1025px) and (max-height: 900px) {
   /* los bloques dibujados al 95 % compensan su escala (0.855 = 0.9 × 0.95) para medir lo mismo */
-  .pagina-publica .seccion-inicio:is(:has(.tarjeta-actividad), :has(.libro), :has(.noticia-destacada)) > .bloque { min-height: calc((100vh - 125px) / 0.855); }
+  .pagina-publica .seccion-inicio:is(:has(.tarjeta-actividad), :has(.libro), :has(.noticia-destacada)) > .bloque { min-height: calc((var(--alto-vista) - 125px) / 0.855); }
 }
 
 /* 1280 × 720 (pendiente que Aldahir pidió para después, resuelto el 21 nov): con el zoom de 0.9 el bloque mide a 1280 px
@@ -1313,7 +1328,7 @@
 @media (min-width: 1025px) {
   html:has(.pagina-publica .notif-cuerpo) { scroll-snap-type: y proximity; scroll-padding-top: 61px; }
   .pagina-publica .notif-cuerpo {
-    grid-template-rows: minmax(0, 1fr); height: calc((100vh - 61px) / 0.9); max-width: 1168px; padding: 32px 24px;
+    grid-template-rows: minmax(0, 1fr); height: calc((var(--alto-vista) - 61px) / 0.9); max-width: 1168px; padding: 32px 24px;
     box-sizing: border-box; scroll-snap-align: start;
   }
   .pagina-publica :is(.notif-principal, .notif-lateral) { height: 100%; min-height: 0; }
@@ -1496,7 +1511,7 @@
 @media (min-width: 1025px) {
   html:has(.pagina-publica .acerca-cuerpo) { scroll-snap-type: y proximity; scroll-padding-top: 61px; }
   .pagina-publica .acerca-cuerpo {
-    min-height: calc((100vh - 61px) / 0.9); max-width: 1168px; padding: 32px 24px; box-sizing: border-box; scroll-snap-align: start;
+    min-height: calc((var(--alto-vista) - 61px) / 0.9); max-width: 1168px; padding: 32px 24px; box-sizing: border-box; scroll-snap-align: start;
   }
 }
 
@@ -1587,7 +1602,7 @@
    32 px de arriba y abajo) y acompaña al bajar, aunque el contenido sea largo. 99 px ≈ 61 px de barra + 32 px, con el zoom de 0.9. */
 @media (min-width: 1025px) {
   .pagina-publica .perfil-cuerpo > .acerca-menu {
-    position: sticky; top: 99px; align-self: start; height: calc((100vh - 61px) / 0.9 - 64px); box-sizing: border-box;
+    position: sticky; top: 99px; align-self: start; height: calc((var(--alto-vista) - 61px) / 0.9 - 64px); box-sizing: border-box;
   }
   .pagina-publica .acerca-menu > :is(.perfil-etiqueta, ul) { position: static; }
   .pagina-publica .acerca-menu__contacto { position: static; }
@@ -2430,7 +2445,7 @@
    La columna principal reparte su alto entre el estado y los pasos; la tarjeta verde lleva el ícono de credencial. */
 @media (min-width: 1025px) {
   html:has(.pagina-publica .cred-pagina) { scroll-snap-type: y proximity; scroll-padding-top: 61px; }
-  .pagina-publica .cred-pagina { min-height: max(700px, calc((100vh - 61px) / 0.9)); padding: 22px 24px; box-sizing: border-box; scroll-snap-align: start; }
+  .pagina-publica .cred-pagina { min-height: max(700px, calc((var(--alto-vista) - 61px) / 0.9)); padding: 22px 24px; box-sizing: border-box; scroll-snap-align: start; }
   .pagina-publica .cred-pagina > .contacto-pila { flex: 1; min-height: 0; }
   .pagina-publica .cred-pagina .contacto-columnas--nuevo { flex: 1; min-height: 0; }
 }
@@ -4095,7 +4110,7 @@
 }
 @media (min-width: 1025px) and (max-height: 900px) {
   /* Cultura Nayarit va dibujado al 84 % (tiene carrusel): su alto mínimo compensa esa escala (0.756 = 0.9 × 0.84) */
-  .pagina-publica .seccion-inicio:has(.noticias-culturales) > .bloque { min-height: calc((100vh - 125px) / 0.756); }
+  .pagina-publica .seccion-inicio:has(.noticias-culturales) > .bloque { min-height: calc((var(--alto-vista) - 125px) / 0.756); }
 }
 @media (min-width: 1025px) and (max-height: 760px) {
   /* Pantallas bajas (1280 × 720): las otras noticias solo con título; Cultura con foto 16/9 y texto en 3 renglones */
