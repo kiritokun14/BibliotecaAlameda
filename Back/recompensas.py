@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Response
 from postgrest.exceptions import APIError
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
+from Back.conexion import crear_cliente
 from Back.contenidos import Cliente
 from Back.registro import DatosBase
 
@@ -98,6 +99,41 @@ def _motivo_entrega(texto: str) -> str:
     if 'vigencia' in texto:
         return 'La recompensa no está vigente hoy.'
     return 'La recompensa no se puede asignar. Revisa existencias, vigencia, nivel y credencial.'
+
+
+@router.get('/progreso/ranking-semanal')
+def ranking_semanal(respuesta: Response):
+    respuesta.headers['Cache-Control'] = 'no-store'
+    try:
+        return crear_cliente().rpc('ranking_insignias_semanal', {}).execute().data
+    except Exception:
+        raise HTTPException(503, 'No fue posible consultar el ranking.') from None
+
+
+class PrivacidadRanking(DatosBase):
+    oculta: Annotated[bool, Field(strict=True)]
+
+
+def ejecutar_ranking_personal(cliente: Cliente, respuesta: Response, funcion: str, datos: dict):
+    respuesta.headers['Cache-Control'] = 'private, no-store'
+    try:
+        return cliente.rpc(funcion, datos).execute().data
+    except APIError as error:
+        if error.code == '42501':
+            raise HTTPException(403, 'Esta opción requiere una sesión autorizada.') from None
+        raise HTTPException(503, 'No fue posible actualizar o consultar tu ranking.') from None
+    except Exception:
+        raise HTTPException(503, 'No fue posible actualizar o consultar tu ranking.') from None
+
+
+@router.get('/progreso/mio/ranking')
+def mi_ranking(cliente: Cliente, respuesta: Response):
+    return ejecutar_ranking_personal(cliente, respuesta, 'mi_ranking_insignias_semanal', {})
+
+
+@router.put('/progreso/mio/ranking')
+def guardar_privacidad_ranking(datos: PrivacidadRanking, cliente: Cliente, respuesta: Response):
+    return ejecutar_ranking_personal(cliente, respuesta, 'ocultar_posicion_ranking', {'ocultar': datos.oculta})
 
 
 @router.get('/progreso/mio')

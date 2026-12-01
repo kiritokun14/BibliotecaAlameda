@@ -48,6 +48,7 @@ Ejecuta cada archivo completo, en este orden, desde el SQL Editor de un proyecto
 
 | 33 | `reacciones_contenido.sql` | Reacciones y conteo de compartidos en contenidos publicados. Requiere `publicacion_contenidos.sql` | Lecturas y reacciones |
 | 34 | `estadisticas_participacion.sql` | Reporte por periodo y ámbito. Captura agregada de visitas generales e incidencias. Requiere `agenda_actividades.sql` y `asistencia_actividades.sql`. | HU-22 / T-116 |
+| 35 | `ranking_insignias.sql` | Ranking público semanal por participaciones válidas, con nombres de pila de cuentas adultas activas, posición privada y opción de ocultarse. Requiere `insignias_progreso.sql` | Insignias |
 
 Los pasos 3 a 5 contienen modelos provisionales que el paso 6 sustituye; deben ejecutarse igual,
 porque el 6 parte de ellos.

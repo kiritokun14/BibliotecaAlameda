@@ -387,11 +387,16 @@ function EditarLista({ lista, guardar, guardarCambio, actualizar, demo = false }
         });
     }
     function abrir(accion: typeof ventana) { setMotivo(''); setError(''); setVentana(accion); }
-    function marcarPendientes(marca: EstatusAsistencia) {
+    const editables = personas.filter(p => p.confirmada && (!p.marca || demo));
+
+    function marcarTodas(marca: EstatusAsistencia) {
         setGuardado('');
         setBorrador(previo => {
             const siguiente = { ...previo };
-            for (const p of sinMarcar) siguiente[p.usuarioId] = marca;
+            for (const p of editables) {
+                if (p.marca === marca) delete siguiente[p.usuarioId];
+                else siguiente[p.usuarioId] = marca;
+            }
             return siguiente;
         });
     }
@@ -427,10 +432,10 @@ function EditarLista({ lista, guardar, guardarCambio, actualizar, demo = false }
 
         <div className="pz-columnas">
             <Tarjeta icono="grupo" id="pasar-lista" titulo={cerrada ? 'Registro de asistencia' : 'Personas inscritas'} className="pz-pendientes"
-                texto={cerrada ? 'Para cambiar una marca, usa Corregir: queda en el historial' : lectura ? 'La lista se abre cuando empieza la sesión' : 'Marca a cada persona; puedes guardar y seguir después'}
-                accion={!lectura && !cerrada && sinMarcar.length > 0 ? <div className="pz-acciones pz-acciones--fila">
-                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarPendientes('presente')}>Pendientes a presentes</button>
-                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarPendientes('ausente')}>Pendientes a ausentes</button>
+                texto={cerrada ? 'Para cambiar una marca, usa Corregir: queda en el historial' : lectura ? 'La lista se abre cuando empieza la sesión' : 'Las acciones de grupo aplican a las marcas editables. Puedes guardar y seguir después.'}
+                accion={!lectura && !cerrada && editables.length > 0 ? <div className="pz-acciones pz-acciones--fila">
+                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarTodas('presente')}>Todos presentes</button>
+                    <button type="button" className="pz-boton pz-boton--contorno pz-boton--chico" disabled={guardando} onClick={() => marcarTodas('ausente')}>Todos ausentes</button>
                 </div> : undefined}>
                 {personas.length > 0 && <Buscador etiqueta="Buscar persona" placeholder="Nombre de la persona" valor={buscarPersona} alCambiar={setBuscarPersona}>
                     <FiltrosAvanzados activos={verMarca !== 'todas' ? 1 : 0} alQuitar={() => setVerMarca('todas')} grupos={[

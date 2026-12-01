@@ -36,6 +36,7 @@ async function pedir<T>(tipo: TipoTramite, ruta = '', opciones: RequestInit = {}
     const token = data.session.access_token;
     const ejecutar = () => pedirApi<T>(`${rutaTramite(tipo)}${ruta}`, { ...opciones, headers: { Authorization: `Bearer ${token}` } });
     if (!opciones.method) return consultasEditor.obtener(`tramites:${token}:${tipo}:${ruta}`, ejecutar);
+    if (opciones.method === 'GET') return ejecutar();
     consultasEditor.limpiar(); olvidarMemoria();
     try { return await ejecutar(); } finally { consultasEditor.limpiar(); }
 }
@@ -86,9 +87,14 @@ export function resolverTramite(tipo: TipoTramite, anterior: SolicitudAtencion, 
     return pedir<SolicitudAtencion>(tipo, `/${encodeURIComponent(anterior.id)}`, { method: 'PATCH', body: JSON.stringify(cuerpo) });
 }
 
-export function publicarPropuesta(anterior: SolicitudAtencion, datos: DatosActividadReal) {
+export function consultarReservaPublicacion(id: string, programacion: Pick<DatosActividadReal, 'espacio' | 'fecha' | 'inicio' | 'fin'>) {
+    return pedir<{ folio: string | null }>('propuesta', `/${encodeURIComponent(id)}/reserva-publicacion?${new URLSearchParams(programacion)}`,
+        { method: 'GET' });
+}
+
+export function publicarPropuesta(anterior: SolicitudAtencion, datos: DatosActividadReal, folioEspacio?: string) {
     return pedir<ActividadGestion>('propuesta', `/${encodeURIComponent(anterior.id)}/publicar`, {
-        method: 'POST', body: JSON.stringify({ ...datos, actualizadoEn: anterior.actualizadoEn, confirmacion: true }),
+        method: 'POST', body: JSON.stringify({ ...datos, folioEspacio, actualizadoEn: anterior.actualizadoEn, confirmacion: true }),
     });
 }
 

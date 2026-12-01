@@ -99,7 +99,7 @@ export const colorDisponibilidad: Record<Disponibilidad, string> = {
 
 // Pasos del trámite de un espacio (indicador de arriba) y a dónde lleva cada uno
 export const pasosEspacio = ["Elige el espacio", "Fecha y datos", "Seguimiento"];
-export const rutasEspacio = (slug?: string) => ["/espacios", slug ? `/espacios/solicitar?espacio=${slug}` : "/espacios", "/mi-perfil/espacios"];
+export const rutasEspacio = (slug?: string, nueva = false) => [nueva ? "/espacios?nueva=1" : "/espacios", slug ? `/espacios/solicitar?espacio=${slug}` : "/espacios", "/mi-perfil/espacios"];
 
 // El espacio de una sesión de actividad viene como texto («Sala de lectura (provisional)»): se busca su zona del mapa
 // por palabras clave. TODO backend: cuando las sesiones traigan el `slug` del espacio, usar zonaPorSlug.

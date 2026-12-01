@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Tarjeta } from '../../componentes';
 import { consultarEspaciosAgenda, type DatosActividadReal } from '../../../../servicios/actividades';
-import { publicarPropuesta, type SolicitudAtencion } from '../../../../servicios/tramites';
+import { consultarReservaPublicacion, publicarPropuesta, type SolicitudAtencion } from '../../../../servicios/tramites';
 import { mensajeError } from '../../../../servicios/api';
 import { datosPublicosPropuesta } from '../../../../servicios/publicacionPropuestas';
 import { fechaHoyTepic } from '../../../../servicios/propuestasUsuario';
@@ -20,6 +20,11 @@ type Campo = keyof typeof ETIQUETAS;
 export default function PublicarPropuesta({ solicitud }: { solicitud: SolicitudAtencion }) {
     const [datos, setDatos] = useState(() => datosPublicosPropuesta(solicitud));
     const [espacios, setEspacios] = useState<{ nombre: string; capacidad: number }[]>();
+    const { espacio, fecha, inicio, fin } = datos;
+    const claveReserva = JSON.stringify([solicitud.id, espacio, fecha, inicio, fin]);
+    const buscarReserva = !solicitud.actividadId && Boolean(espacio && fecha && inicio && fin && fin > inicio);
+    const [reserva, setReserva] = useState<{ clave: string; folio: string | null; error?: string }>();
+    const reservaActual = reserva?.clave === claveReserva ? reserva : undefined;
     const [error, setError] = useState(''); const [guardando, setGuardando] = useState(false);
     const [folio, setFolio] = useState(''); const bloqueo = useRef(false);
     useEffect(() => {
@@ -28,6 +33,17 @@ export default function PublicarPropuesta({ solicitud }: { solicitud: SolicitudA
             .catch(e => { if (vigente) setError(mensajeError(e)); });
         return () => { vigente = false; };
     }, []);
+
+    useEffect(() => {
+        if (!buscarReserva || folio) return;
+        let vigente = true;
+        const demora = window.setTimeout(() => {
+            consultarReservaPublicacion(solicitud.id, { espacio, fecha, inicio, fin })
+                .then(({ folio }) => { if (vigente) setReserva({ clave: claveReserva, folio }); })
+                .catch(e => { if (vigente) setReserva({ clave: claveReserva, folio: null, error: mensajeError(e) }); });
+        }, 250);
+        return () => { vigente = false; window.clearTimeout(demora); };
+    }, [buscarReserva, claveReserva, espacio, fecha, fin, folio, inicio, solicitud.id]);
 
     if (folio) return (
         <div className="at-bloque at-bloque--info" role="status">
@@ -93,11 +109,19 @@ export default function PublicarPropuesta({ solicitud }: { solicitud: SolicitudA
                             </select></div>
                         {campo('cupo')}
                     </div>
+                    <div className="contenidos-campo">
+                        <label htmlFor="publicar-folio-espacio">Folio de la reserva aprobada</label>
+                        <output id="publicar-folio-espacio" aria-live="polite">
+                            {!buscarReserva ? 'Selecciona el espacio, la fecha y el horario.'
+                                : reservaActual?.error ?? reservaActual?.folio
+                                ?? (reservaActual ? 'Sin reserva aprobada para esta programación.' : 'Consultando reserva…')}
+                        </output>
+                    </div>
                     {campo('responsable')}
                     {campo('materiales')}
                     <label className="at-casilla"><input type="checkbox" checked={datos.inscripcion} onChange={e => cambiar('inscripcion', e.target.checked)} /> Requiere inscripción</label>
                     <label className="at-casilla"><input type="checkbox" required /> Confirmo la programación y que el texto público no contiene datos privados.</label>
-                    {error && <div className="at-bloque at-bloque--error" role="alert"><strong>No se publicó</strong><p>{error} Si cambió la solicitud, vuelve a abrirla para cargar su versión actual.</p></div>}
+                    {error && <div className="at-bloque at-bloque--error" role="alert"><strong>No se publicó</strong><p>{error}</p></div>}
                     <div className="tr-acciones">
                         <button className="contenidos-boton contenidos-boton--oscuro" disabled={!espacios}>{guardando ? 'Publicando…' : 'Publicar en Eventos'}</button>
                     </div>

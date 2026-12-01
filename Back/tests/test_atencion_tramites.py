@@ -209,15 +209,31 @@ class AtencionTramitesTests(unittest.TestCase):
         self.assertEqual(llamada.args[0], 'publicar_propuesta')
         self.assertEqual(llamada.args[1]['datos']['id'], self.id)
         self.assertEqual(llamada.args[1]['datos']['actualizadoEn'], VERSION.replace('Z', 'Z'))
+        self.assertNotIn('folioEspacio', llamada.args[1]['datos'])
+        con_reserva = {**datos, 'folioEspacio': 'SE-0001'}
+        self.assertEqual(self.http.post(ruta, headers=self.headers, json=con_reserva).status_code, 200)
+        self.assertEqual(self.cliente.rpc.call_args.args[1]['datos']['folioEspacio'], 'SE-0001')
         self.cliente.rpc.reset_mock()
-        for cambio in ({'confirmacion': False}, {'inicio': '12:00'}, {'creadoPor': self.id}, {'actualizadoEn': 'ayer'}):
+        for cambio in ({'confirmacion': False}, {'inicio': '12:00'}, {'creadoPor': self.id},
+                       {'actualizadoEn': 'ayer'}, {'folioEspacio': 'folio invalido'}):
             self.assertEqual(self.http.post(ruta, headers=self.headers, json={**datos, **cambio}).status_code, 422)
         self.cliente.rpc.assert_not_called()
+
+    def test_consulta_folio_de_reserva(self):
+        ruta = f'/propuestas/{self.id}/reserva-publicacion'
+        parametros = {'espacio': 'Sala', 'fecha': '2035-06-12', 'inicio': '10:00', 'fin': '11:00'}
+        self.cliente.rpc.return_value.execute.return_value.data = 'SE-0001'
+        respuesta = self.http.get(ruta, headers=self.headers, params=parametros)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json(), {'folio': 'SE-0001'})
+        self.cliente.rpc.assert_called_once_with('consultar_reserva_propuesta', {
+            **parametros, 'propuesta_id': self.id, 'inicio': '10:00:00', 'fin': '11:00:00',
+        })
 
     def test_publicacion_errores_controlados(self):
         datos = {'nombre': 'Evento', 'tipo': 'Evento', 'fecha': '2035-06-12', 'inicio': '10:00', 'fin': '11:00',
                  'actualizadoEn': VERSION, 'confirmacion': True}
-        for codigo, estado in [('42501',403),('40001',409),('55000',409),('23514',422),('XX000',503)]:
+        for codigo, estado in [('42501',403),('40001',409),('55000',409),('P2001',409),('P2002',409),('P2003',409),('23514',422),('XX000',503)]:
             self.cliente.rpc.return_value.execute.side_effect = APIError({'code': codigo, 'message':'secreto interno','details':None,'hint':None})
             respuesta = self.http.post(f'/propuestas/{self.id}/publicar', headers=self.headers, json=datos)
             self.assertEqual(respuesta.status_code, estado)

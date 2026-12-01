@@ -124,15 +124,46 @@ BEGIN
 END;
 $$;
 
+-- Se busca por titular y por el horario acordado completo.
+CREATE OR REPLACE FUNCTION privado.reserva_para_propuesta(titular uuid, espacio text, desde timestamptz, hasta timestamptz, folio_preferido text)
+RETURNS public."solicitudEspacio" LANGUAGE sql SET search_path=pg_catalog AS $$
+ SELECT s.* FROM public."solicitudEspacio" s
+ JOIN public.espacio e ON e.id=s."espacioAcordadoId"
+ WHERE s."solicitadoPor"=titular AND e.nombre=espacio AND e.activo
+  AND s."tipoSolicitud"='uso_espacio' AND s."estadoSolicitud"='aprobada'
+  AND s."sesionAsignadaId" IS NULL AND s."inicioAcordado"=desde AND s."finAcordado"=hasta
+  AND (folio_preferido IS NULL OR s.folio=folio_preferido)
+ ORDER BY s.id LIMIT 1 FOR UPDATE OF s;
+$$;
+REVOKE ALL ON FUNCTION privado.reserva_para_propuesta(uuid,text,timestamptz,timestamptz,text) FROM PUBLIC,anon,authenticated;
+
+CREATE OR REPLACE FUNCTION public.consultar_reserva_propuesta(propuesta_id uuid, espacio text, fecha date, inicio time, fin time)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE actor uuid; p public."propuestaEvento"%ROWTYPE;
+BEGIN
+ actor:=privado.comprobar_sesion_cuenta();
+ SELECT * INTO p FROM public."propuestaEvento" WHERE id=propuesta_id;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Propuesta inexistente' USING ERRCODE='P0002'; END IF;
+ IF p."propuestoPor"=actor OR NOT privado.permiso_agenda(actor,'registrar_resoluciones_actividades')
+ OR NOT privado.permiso_agenda(actor,'publicar_contenidos')
+ THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF;
+ IF p."estadoRevision"<>'aprobada' OR p."actividadId" IS NOT NULL THEN RETURN NULL; END IF;
+ RETURN (privado.reserva_para_propuesta(p."propuestoPor",espacio,
+  (fecha+inicio) AT TIME ZONE 'America/Mazatlan', (fecha+fin) AT TIME ZONE 'America/Mazatlan', NULL)).folio;
+END; $$;
+REVOKE ALL ON FUNCTION public.consultar_reserva_propuesta(uuid,text,date,time,time) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.consultar_reserva_propuesta(uuid,text,date,time,time) TO authenticated;
+
 CREATE OR REPLACE FUNCTION privado.publicar_propuesta(datos jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE actor uuid; p public."propuestaEvento"%ROWTYPE; a public.actividad%ROWTYPE;
+ reserva public."solicitudEspacio"%ROWTYPE;
  resultado jsonb; acuerdo jsonb; sala public.espacio%ROWTYPE; desde timestamptz; hasta timestamptz;
 BEGIN
  actor:=privado.comprobar_sesion_cuenta();
  IF jsonb_typeof(datos) IS DISTINCT FROM 'object'
  OR EXISTS(SELECT 1 FROM jsonb_object_keys(datos) k WHERE k NOT IN
- ('id','actualizadoEn','confirmacion','nombre','tipo','descripcion','fecha','inicio','fin','espacio','cupo','inscripcion','publico','responsable','materiales'))
+ ('id','actualizadoEn','confirmacion','folioEspacio','nombre','tipo','descripcion','fecha','inicio','fin','espacio','cupo','inscripcion','publico','responsable','materiales'))
  OR datos->'confirmacion' IS DISTINCT FROM 'true'::jsonb
  THEN RAISE EXCEPTION 'Campos inválidos' USING ERRCODE='22023'; END IF;
  SELECT * INTO p FROM public."propuestaEvento" WHERE id=(datos->>'id')::uuid FOR UPDATE;
@@ -140,7 +171,7 @@ BEGIN
  IF p."propuestoPor"=actor OR NOT privado.permiso_agenda(actor,'registrar_resoluciones_actividades')
  OR NOT privado.permiso_agenda(actor,'publicar_contenidos')
  THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF;
- IF p."estadoRevision"<>'aprobada' THEN RAISE EXCEPTION 'Primero debe aprobarse' USING ERRCODE='55000'; END IF;
+ IF p."estadoRevision"<>'aprobada' THEN RAISE EXCEPTION 'Primero debe aprobarse' USING ERRCODE='P2001'; END IF;
  -- Reintentar una respuesta perdida devuelve la misma publicación, nunca crea otra.
  IF p."actividadId" IS NOT NULL THEN
   SELECT * INTO a FROM public.actividad WHERE id=p."actividadId";
@@ -157,18 +188,29 @@ BEGIN
  hasta:=((datos->>'fecha')::date+(datos->>'fin')::time) AT TIME ZONE 'America/Mazatlan';
  IF desde IS NULL OR hasta IS NULL OR hasta<=desde OR desde<=statement_timestamp()
  THEN RAISE EXCEPTION 'Programa una sesión futura' USING ERRCODE='23514'; END IF;
+ reserva:=privado.reserva_para_propuesta(p."propuestoPor",datos->>'espacio',desde,hasta,datos->>'folioEspacio');
+ IF datos->>'folioEspacio' IS NOT NULL AND reserva.id IS NULL
+ THEN RAISE EXCEPTION 'Reserva no aplicable' USING ERRCODE='P2002'; END IF;
  SELECT * INTO sala FROM public.espacio WHERE nombre=datos->>'espacio' AND activo FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'Espacio inválido' USING ERRCODE='23514'; END IF;
- IF jsonb_array_length(privado.ocupacion_espacio(sala.id,desde,hasta,'00000000-0000-0000-0000-000000000000'))>0
- THEN RAISE EXCEPTION 'Espacio ocupado' USING ERRCODE='55000'; END IF;
+ IF reserva.id IS NOT NULL AND reserva."espacioAcordadoId" IS DISTINCT FROM sala.id
+ THEN RAISE EXCEPTION 'Reserva no aplicable' USING ERRCODE='P2002'; END IF;
+ IF jsonb_array_length(privado.ocupacion_espacio(sala.id,desde,hasta,
+    coalesce(reserva.id,'00000000-0000-0000-0000-000000000000'::uuid)))>0
+ THEN RAISE EXCEPTION 'Espacio ocupado' USING ERRCODE='P2003'; END IF;
  resultado:=privado.gestionar_agenda('crear',
-  (datos-ARRAY['id','actualizadoEn','confirmacion'])||jsonb_build_object('estado','en-revision'));
+  (datos-ARRAY['id','actualizadoEn','confirmacion','folioEspacio'])||jsonb_build_object('estado','en-revision'));
  resultado:=privado.gestionar_agenda('aprobar',jsonb_build_object('folio',resultado->>'folio',
   'actualizado',resultado->>'actualizado','referencia','Acuerdo de propuesta '||p.id::text));
  resultado:=privado.gestionar_agenda('publicar',jsonb_build_object('folio',resultado->>'folio',
   'actualizado',resultado->>'actualizado'));
  SELECT * INTO a FROM public.actividad WHERE folio=resultado->>'folio';
  UPDATE public."propuestaEvento" SET "actividadId"=a.id WHERE id=p.id;
+ IF reserva.id IS NOT NULL THEN
+  UPDATE public."solicitudEspacio" SET "sesionAsignadaId"=(
+   SELECT id FROM public."sesionActividad" WHERE "actividadId"=a.id
+  ) WHERE id=reserva.id;
+ END IF;
  INSERT INTO privado."historialSolicitud"("propuestaEventoId",accion,"estadoAnterior","estadoNuevo",nota,"realizadoPor","acuerdoDireccion")
  VALUES(p.id,'publicar','aprobada','aprobada','Publicada en la agenda con folio '||a.folio,actor,acuerdo);
  RETURN resultado;
