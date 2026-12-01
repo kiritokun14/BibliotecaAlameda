@@ -80,7 +80,7 @@ Estado revisado el 6 de noviembre de 2026. API implementada y pruebas aisladas c
 
 ## Ejecutar el frontend integrado
 
-En otra terminal, dentro de Front, ejecutar npm ci y luego npm run dev. Abrir http://localhost:5173, manteniendo FastAPI en el puerto 8000. El servidor de desarrollo de Vite reenvía /api al backend; los dos procesos deben estar encendidos. La compilación estática requiere configurar ese mismo reenvío en el servidor que la publique.
+En otra terminal, dentro de Front, ejecutar npm ci y luego npm run dev. Abrir http://localhost:5173, manteniendo FastAPI en el puerto 8000. El servidor de desarrollo de Vite reenvía `/api` al backend. Para compilar, servir el portal y la API desde el mismo origen y ensayar una reversión, consulta [el informe de despliegue T-115](T-115-INFORME.md).
 
 ### Asistente de orientación
 
