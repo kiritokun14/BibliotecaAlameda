@@ -9,10 +9,10 @@ import Actividades from "./Actividades";
 import { consultarAgenda } from "../../../servicios/actividades";
 import { precargarPublicados } from "../../../servicios/publicacion";
 import Noticias from "./Noticias";
+import Ranking from "./Ranking";
 import NoticiasCulturales from "./NoticiasCulturales";
 import LlamadoCuenta from "./LlamadoCuenta";
 import Contacto from "./Contacto";
-import Ranking from "./Ranking";
 
 // Al abrir Inicio, sus consultas (actividades, noticias y reseñas) salen de inmediato, antes de dibujar,
 // en paralelo. Cuando las secciones las piden, reciben la misma consulta en curso (no se repite).
@@ -32,17 +32,16 @@ function Inicio() {
         <PaginaPublica alCambiarSesion={setSesionActiva}>
             <AvisoPortal />
             <Portada sesion={sesionActiva === true} />
-            <div className="inicio-secciones">
-                <Accesos sesion={sesionActiva === true} />
-                <Lecturas />
-                <Cifras />
-                <Actividades />
-                <Ranking key={String(sesionActiva)} sesion={sesionActiva === true} />
-                <Noticias />
-                <NoticiasCulturales />
-                {sesionActiva !== null && <LlamadoCuenta sesion={sesionActiva} />}
-                <Contacto />
-            </div>
+            <Accesos sesion={sesionActiva === true} />
+            <Lecturas />
+            <Cifras />
+            <Actividades />
+            {/* En un div: si fuera otra <section> hija de main, cambiaría el lado de las plantas de los bloques que siguen */}
+            <div><Ranking key={String(sesionActiva)} sesion={sesionActiva === true} /></div>
+            <Noticias />
+            <NoticiasCulturales />
+            {sesionActiva !== null && <LlamadoCuenta sesion={sesionActiva} />}
+            <Contacto />
         </PaginaPublica>
     );
 }

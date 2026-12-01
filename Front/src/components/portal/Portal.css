@@ -119,8 +119,8 @@
 
 .pie-portal__columnas {
   display: grid;
-  /* tres columnas de enlaces iguales y "Síguenos" solo del ancho que necesita */
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  /* tres columnas de enlaces, la del equipo y "Síguenos" solo del ancho que necesita */
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 40px;
 }
 

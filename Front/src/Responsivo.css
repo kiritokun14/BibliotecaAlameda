@@ -920,3 +920,7 @@ html body .pagina-publica .menu-cuenta .menu-desplegable__cerrar {
 @media (hover: hover) and (pointer: fine) {
   html body :is(.paginas-num__numero, .paginas-num__paso):not(:disabled):not(.paginas-num__numero--actual):hover { border-color: #164f44; background: #eef5f2; }
 }
+/* Pie en tableta: con la columna del equipo son cinco; van de tres en tres */
+@media (min-width: 601px) and (max-width: 1024px) {
+  html body .pagina-publica .pie-portal__columnas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; }
+}
