@@ -920,9 +920,16 @@ html body .pagina-publica .menu-cuenta .menu-desplegable__cerrar {
 @media (hover: hover) and (pointer: fine) {
   html body :is(.paginas-num__numero, .paginas-num__paso):not(:disabled):not(.paginas-num__numero--actual):hover { border-color: #164f44; background: #eef5f2; }
 }
-/* Pie en tableta: con la columna del equipo son cinco; van de tres en tres */
-@media (min-width: 601px) and (max-width: 1024px) {
-  html body .pagina-publica .pie-portal__columnas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 20px; }
+/* Créditos del pie: el líder a lo ancho y los demás de dos en dos; en teléfono, uno por renglón */
+@media (max-width: 1024px) {
+  html body .pagina-publica .pie-creditos__lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html body .pagina-publica .pie-creditos__destacado { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  html body .pagina-publica .pie-creditos__lista { grid-template-columns: minmax(0, 1fr); }
+  html body .pagina-publica .pie-creditos__nombre { font-size: 13px; line-height: 17px; }
+  html body .pagina-publica .pie-creditos__rol { font-size: 12px; line-height: 16px; }
+  html body .pagina-publica .pie-portal .red { width: 46px; height: 46px; }
 }
 
 /* ---------- Inicio: Ranking semanal en tableta y teléfono (30 nov 2026) ----------
@@ -936,18 +943,27 @@ html body .pagina-publica .menu-cuenta .menu-desplegable__cerrar {
   html body .pagina-publica .ranking-podio__lugar--3 .ranking-podio__escalon { height: 70px; }
   html body .pagina-publica .ranking-aviso { min-height: 260px; }
   html body .pagina-publica .ranking .ranking-pie { max-width: none; }
+  html body .pagina-publica .ranking .ranking-pie { flex-direction: column; align-items: center; gap: 14px; }
+  html body .pagina-publica .ranking-acciones { flex-wrap: wrap; justify-content: center; margin: 0; }
 }
 @media (max-width: 600px) {
   html body .pagina-publica .bloque.ranking { gap: 16px; padding: 22px 16px 18px; }
   html body .pagina-publica .ranking .encabezado-seccion__texto { font-size: 14px; line-height: 20px; }
-  html body .pagina-publica .ranking-podio { gap: 8px; min-height: 0; padding: 18px 10px 0; border-radius: 22px; }
+  html body .pagina-publica .ranking-podio { gap: 6px; min-height: 0; padding: 18px 8px 0; border-radius: 22px; }
   html body .pagina-publica .ranking-podio__avatar { width: 46px; height: 46px; font-size: 19px; }
   html body .pagina-publica .ranking-podio__lugar--1 .ranking-podio__avatar { width: 60px; height: 60px; font-size: 25px; }
   html body .pagina-publica .ranking-podio__nombre { font-size: 14px; line-height: 19px; }
-  html body .pagina-publica .ranking-podio__total { font-size: 12px; line-height: 16px; }
+  html body .pagina-publica .ranking .ranking-podio__lugar--1 .ranking-podio__nombre { font-size: 16px; line-height: 21px; }
+  html body .pagina-publica .ranking .ranking-podio__nombre { font-size: 14px; line-height: 19px; }
+  html body .pagina-publica .ranking-corona { width: 42px; height: 29px; }
+  html body .pagina-publica .ranking-podio__lugar--1 .ranking-podio__escalon strong { font-size: 48px; line-height: 52px; }
+  html body .pagina-publica .ranking-pasos li { padding: 12px; gap: 12px; }
+  html body .pagina-publica .ranking .ranking-podio__total { font-size: 11.5px; line-height: 16px; white-space: nowrap; }
   html body .pagina-publica .ranking-lateral { padding: 10px; border-radius: 22px; }
   html body .pagina-publica .ranking-lista__barra { display: none; }
   html body .pagina-publica .ranking-pasos { padding: 6px; gap: 12px; }
   html body .pagina-publica .ranking-semana { justify-content: center; }
+  html body .pagina-publica .ranking-acciones { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
+  html body .pagina-publica .ranking-insignias { justify-content: center; height: 48px; }
   html body .pagina-publica .ranking .nota-ejemplo { text-align: center; }
 }

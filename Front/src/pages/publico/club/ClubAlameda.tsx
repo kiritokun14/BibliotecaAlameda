@@ -6,7 +6,8 @@ import "../eventos/Agenda.css"; // solo por la ventana del reporte (ModalAgenda)
 import "../perfil/Perfil.css";
 import { EtiquetaPerfil, TarjetaPerfil } from "../perfil/piezas";
 import { iconosSeccion } from "../perfil/iconos";
-import { mensajeError, obtenerSupabase } from '../../../servicios/api';
+import { mensajeError } from '../../../servicios/api';
+import { useUsuario } from '../../../servicios/sesion';
 import { consultarTemasForo, consultarTemaForo, consultarRespuestasForo, publicarRespuestaForo, editarRespuestaForo, retirarRespuestaForo, type RespuestaReal, type TemaReal } from '../../../servicios/foro';
 import { reportarContenidoForo } from '../../../servicios/moderacion';
 import {
@@ -32,19 +33,6 @@ import { EsqueletoArticulo, EsqueletoLista } from "../../../components/portal/Es
 const ICONOS: Record<ColorTema, string> = { verde: libroVerde, dorado: libroDorado, rosa: libroRosa, gris: libroGris };
 const POR_PAGINA = 20;
 
-function useSesionForo() {
-    const [sesion, setSesion] = useState<string | null | undefined>();
-    useEffect(() => {
-        let vigente = true; let cancelar: (() => void) | undefined;
-        obtenerSupabase().then(cliente => {
-            if (!vigente) return;
-            const { data } = cliente.auth.onAuthStateChange((_evento, actual) => { if (vigente) setSesion(actual?.user.id ?? null); });
-            cancelar = () => data.subscription.unsubscribe();
-        }).catch(() => { if (vigente) setSesion(null); });
-        return () => { vigente = false; cancelar?.(); };
-    }, []);
-    return sesion;
-}
 function useConsulta<T>(clave: string, consulta: () => Promise<T>, identidad = clave) {
     const [resultado, setResultado] = useState<{ clave: string; identidad: string; datos?: T; error?: string }>({ clave: '', identidad: '' });
     useEffect(() => {
@@ -100,7 +88,7 @@ function Lateral({ sesion, enHilo = false }: { sesion: string | null | undefined
 
 // ---------- Inicio del foro ----------
 export default function ClubAlameda() {
-    const sesion = useSesionForo(); const [pagina, setPagina] = useState(0); const [intento, recargar] = useState(0);
+    const sesion = useUsuario(); const [pagina, setPagina] = useState(0); const [intento, recargar] = useState(0);
     const carga = useConsulta(`${sesion}:${pagina}:${intento}`, () => consultarTemasForo(pagina));
     return (
         <PaginaPublica>
@@ -162,7 +150,7 @@ function TarjetaTema({ tema, respuestas, ultimaActividad }: { tema: Tema; respue
 
 // ---------- Detalle de un hilo ----------
 export function HiloClub() {
-    const { tema: slug = '' } = useParams(); const sesion = useSesionForo();
+    const { tema: slug = '' } = useParams(); const sesion = useUsuario();
     return <HiloPersistente key={`${slug}:${sesion}`} slug={slug} sesion={sesion} />;
 }
 function HiloPersistente({ slug, sesion }: { slug: string; sesion: string | null | undefined }) {

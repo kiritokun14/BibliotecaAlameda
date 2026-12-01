@@ -119,8 +119,8 @@
 
 .pie-portal__columnas {
   display: grid;
-  /* tres columnas de enlaces, la del equipo y "Síguenos" solo del ancho que necesita */
-  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  /* tres columnas de enlaces iguales y "Síguenos" solo del ancho que necesita */
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   gap: 40px;
 }
 
@@ -194,3 +194,41 @@
 @media (max-width: 400px) {
   .pie-portal__columnas { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- Colaboradores: TecNM (en blanco, como los demás) e ITTepic (sus colores sobre un círculo blanco) ---------- */
+.pie-portal__colaboradores { display: flex; align-items: center; gap: 12px; }
+.logo-tecnm { display: block; width: auto; height: 36px; }
+.logo-ittepic { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; }
+.logo-ittepic img { display: block; width: 36px; height: 36px; object-fit: contain; }
+
+/* ---------- Créditos del equipo: una tarjeta compacta por persona; la del líder, dorada y más ancha ---------- */
+.pie-creditos { display: flex; align-items: center; gap: 14px 28px; padding-top: 18px; border-top: 1px solid rgba(230, 209, 148, 0.25); }
+.pie-creditos__titulo { flex: none; }
+.pie-creditos__titulo h2 { color: #e6d194; font-size: 14px; line-height: 20px; font-weight: 700; }
+.pie-creditos__titulo p { max-width: 170px; color: rgba(255, 255, 255, 0.8); font-size: 11.5px; line-height: 16px; }
+.pie-creditos__lista { display: grid; flex: 1; grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.pie-portal .pie-creditos__persona {
+  display: flex; align-items: center; gap: 8px; height: 100%; min-height: 48px; padding: 6px 9px; box-sizing: border-box;
+  border: 1px solid rgba(230, 209, 148, 0.28); border-radius: 14px; background: rgba(255, 255, 255, 0.06); color: #fff; text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.pie-creditos__iniciales { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(230, 209, 148, 0.9); color: #611232; font-size: 11.5px; font-weight: 700; }
+.pie-creditos__textos { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.pie-creditos__nombre { font-size: 11.5px; line-height: 15px; font-weight: 600; }
+.pie-creditos__rol { color: #e6d194; font-size: 10.5px; line-height: 14px; }
+.pie-creditos__linkedin { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: rgba(255, 255, 255, 0.14); color: #fff; transition: background-color 0.2s ease; }
+.pie-portal a.pie-creditos__persona:is(:hover, :focus-visible) { transform: translateY(-3px); border-color: #7ab8ee; background: rgba(10, 102, 194, 0.3); box-shadow: 0 10px 22px rgba(0, 0, 0, 0.25); }
+.pie-portal a.pie-creditos__persona:is(:hover, :focus-visible) .pie-creditos__linkedin { background: #0a66c2; color: #fff; }
+/* Líder */
+.pie-portal .pie-creditos__destacado .pie-creditos__persona { padding: 7px 11px; border-color: #f2e3b8; background: linear-gradient(120deg, #f2e3b8, #c9a24a); color: #3b0b1e; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25), 0 0 22px rgba(230, 209, 148, 0.25); }
+.pie-creditos__destacado .pie-creditos__iniciales { width: 38px; height: 38px; background: linear-gradient(150deg, #9b2247, #611232); color: #fff; font-size: 14px; box-shadow: 0 0 0 2px #fffdf8; }
+.pie-creditos__lider { align-self: flex-start; margin-bottom: 2px; padding: 0 8px; border-radius: 999px; background: #611232; color: #f2e3b8; font-size: 9.5px; line-height: 15px; font-weight: 700; }
+.pie-creditos__destacado .pie-creditos__nombre { font-size: 12.5px; line-height: 16px; font-weight: 700; }
+.pie-creditos__destacado .pie-creditos__rol { color: #611232; font-size: 11px; font-weight: 700; }
+.pie-creditos__destacado .pie-creditos__linkedin { background: rgba(97, 18, 50, 0.16); color: #611232; }
+.pie-portal .pie-creditos__destacado a.pie-creditos__persona:is(:hover, :focus-visible) { border-color: #fff; background: linear-gradient(120deg, #fffdf8, #e6d194); }
+@media (max-width: 1280px) {
+  .pie-creditos { flex-direction: column; align-items: stretch; }
+  .pie-creditos__titulo p { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) { .pie-portal .pie-creditos__persona { transition: none; } .pie-portal a.pie-creditos__persona:is(:hover, :focus-visible) { transform: none; } }

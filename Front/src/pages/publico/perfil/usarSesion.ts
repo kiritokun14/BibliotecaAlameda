@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ErrorServicio, mensajeError, obtenerSupabase } from "../../../servicios/api";
+import { ErrorServicio, mensajeError } from "../../../servicios/api";
+import { useUsuario } from "../../../servicios/sesion";
 import { consultarPerfil, type PerfilPropio } from "../../../servicios/perfil";
 import { perfilSimulado } from "./datos";
 import { simulacion } from "../../../servicios/simulacion";
@@ -13,19 +14,8 @@ export const limiteSimulado = modo === "sesion-limite";
 export const menorSimulado = modo === "sesion-menor";
 
 export function useSesion(): string | null | undefined {
-    const [usuario, setUsuario] = useState<string | null | undefined>(sesionSimulada ? "simulado" : undefined);
-    useEffect(() => {
-        if (sesionSimulada) return;
-        let vigente = true;
-        let cancelar: (() => void) | undefined;
-        obtenerSupabase().then((cliente) => {
-            if (!vigente) return;
-            const { data } = cliente.auth.onAuthStateChange((_evento, sesion) => setUsuario(sesion?.user.id ?? null));
-            cancelar = () => data.subscription.unsubscribe();
-        }).catch(() => { if (vigente) setUsuario(null); });
-        return () => { vigente = false; cancelar?.(); };
-    }, []);
-    return usuario;
+    const usuario = useUsuario(); // una sola fuente para todo el portal: servicios/sesion.ts
+    return sesionSimulada ? "simulado" : usuario;
 }
 
 // Perfil de la persona con sesión (GET /perfil). En modo simulado usa datos de ejemplo.

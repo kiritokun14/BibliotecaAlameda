@@ -8,19 +8,21 @@ import Cifras from "./Cifras";
 import Actividades from "./Actividades";
 import { consultarAgenda } from "../../../servicios/actividades";
 import { precargarPublicados } from "../../../servicios/publicacion";
+import { consultarRanking } from "../../../servicios/progreso";
 import Noticias from "./Noticias";
 import Ranking from "./Ranking";
 import NoticiasCulturales from "./NoticiasCulturales";
 import LlamadoCuenta from "./LlamadoCuenta";
 import Contacto from "./Contacto";
 
-// Al abrir Inicio, sus consultas (actividades, noticias y reseñas) salen de inmediato, antes de dibujar,
+// Al abrir Inicio, sus consultas (actividades, noticias, reseñas y ranking) salen de inmediato, antes de dibujar,
 // en paralelo. Cuando las secciones las piden, reciben la misma consulta en curso (no se repite).
 if (typeof window !== "undefined" && window.location.pathname === "/") {
     // Misma consulta que Actividades.tsx (y la tarjeta de la portada): hoy en Tepic, 6 actividades
     consultarAgenda({ desde: new Date().toLocaleDateString("en-CA", { timeZone: "America/Mazatlan" }), limite: 6 }).catch(() => undefined);
     precargarPublicados("noticia");
     precargarPublicados();
+    consultarRanking().catch(() => undefined);
 }
 
 // Página de inicio: cada sección vive en su propio archivo de esta carpeta
@@ -37,7 +39,7 @@ function Inicio() {
             <Cifras />
             <Actividades />
             {/* En un div: si fuera otra <section> hija de main, cambiaría el lado de las plantas de los bloques que siguen */}
-            <div><Ranking key={String(sesionActiva)} sesion={sesionActiva === true} /></div>
+            <div><Ranking sesion={sesionActiva === true} /></div>
             <Noticias />
             <NoticiasCulturales />
             {sesionActiva !== null && <LlamadoCuenta sesion={sesionActiva} />}

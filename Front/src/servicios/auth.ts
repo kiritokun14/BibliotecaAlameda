@@ -34,6 +34,8 @@ export async function crearCuenta(datos: SolicitudRegistro) {
 export async function consultarMiAcceso(): Promise<AccesoCuenta> {
     const supabase = await obtenerSupabase();
     const { data, error } = await supabase.auth.getSession();
+    // No se pudo renovar por la red: la sesión sigue, no se pide volver a entrar
+    if (error?.name === 'AuthRetryableFetchError') throw new ErrorServicio('No pudimos conectar con el servidor. Comprueba tu conexión.');
     if (error || !data.session) { invalidarConsultas(); throw new ErrorServicio('Inicia sesión para continuar.', 401); }
     const token = data.session.access_token;
     return consultasAcceso.obtener(token, () => pedirApi<AccesoCuenta>('/administracion/mi-acceso', {

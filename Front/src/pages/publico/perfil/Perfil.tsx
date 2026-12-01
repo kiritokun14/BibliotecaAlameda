@@ -5,7 +5,9 @@ import PaginaPublica from "../../../components/portal/PaginaPublica";
 import { consultarPerfil, consultarPreferenciasAvisos, type PerfilPropio } from "../../../servicios/perfil";
 import { cerrarSesion } from "../../../servicios/auth";
 import { salirConAnimacion } from "../../../components/sesion/transicion";
-import { ErrorServicio, mensajeError, obtenerSupabase } from "../../../servicios/api";
+import { ErrorServicio, mensajeError } from "../../../servicios/api";
+import { registrarAlSalir } from "../../../servicios/consultas";
+import { useUsuario } from "../../../servicios/sesion";
 import { simulacion } from "../../../servicios/simulacion";
 import { EncabezadoPerfil, MenuPerfil, ModalCerrarSesion } from "./piezas";
 import { iconosSeccion } from "./iconos";
@@ -27,30 +29,22 @@ type Carga = ({ perfil: PerfilPropio } | { error: string; ingresar: boolean }) &
 const modoSimulado = simulacion();
 const simulado = modoSimulado === "sesion" || modoSimulado === "sesion-menor" ? perfilSimulado(modoSimulado === "sesion-menor") : null;
 
+// Último perfil de la pestaña: al volver a Mi perfil se pinta al instante mientras se actualiza (se borra al salir)
+let ultimoPerfil: PerfilPropio | null = null;
+registrarAlSalir(() => { ultimoPerfil = null; });
+
 export default function Perfil({ vista }: { vista?: Vista }) {
     const { seccion: parametro } = useParams();
     const seccion = vista ? "datos" : seccionDeRuta(parametro);
     const navegar = useNavigate();
     const tramite = useTramite();
-    const [usuario, setUsuario] = useState<string | null | undefined>(simulado ? simulado.id : undefined);
-    const [carga, setCarga] = useState<Carga | null>(simulado ? { perfil: simulado, usuarioId: simulado.id } : null);
+    const conSesion = useUsuario();
+    const usuario = simulado ? simulado.id : conSesion;
+    const [carga, setCarga] = useState<Carga | null>(() => { const previo = simulado ?? ultimoPerfil; return previo ? { perfil: previo, usuarioId: previo.id } : null; });
     const [intento, setIntento] = useState(0);
     const [modal, setModal] = useState(false);
     const [cerrando, setCerrando] = useState(false);
     const [errorCierre, setErrorCierre] = useState("");
-
-    // Sesión: se escucha a Supabase para saber quién entró (o si salió).
-    useEffect(() => {
-        if (simulado) return;
-        let vigente = true;
-        let cancelar: (() => void) | undefined;
-        obtenerSupabase().then((cliente) => {
-            if (!vigente) return;
-            const { data } = cliente.auth.onAuthStateChange((_evento, sesion) => setUsuario(sesion?.user.id ?? null));
-            cancelar = () => data.subscription.unsubscribe();
-        }).catch(() => { if (vigente) setUsuario(null); });
-        return () => { vigente = false; cancelar?.(); };
-    }, []);
 
     useEffect(() => {
         if (!usuario || simulado) return;
@@ -58,8 +52,13 @@ export default function Perfil({ vista }: { vista?: Vista }) {
         // Avisos no depende de los datos del perfil: sus preferencias se piden al mismo tiempo
         if (seccion === "avisos") consultarPreferenciasAvisos().catch(() => undefined);
         consultarPerfil(usuario)
-            .then((perfil) => { if (vigente && perfil.id === usuario) setCarga({ perfil, usuarioId: usuario }); })
-            .catch((e) => { if (vigente) setCarga({ error: mensajeError(e), ingresar: e instanceof ErrorServicio && e.estado === 401, usuarioId: usuario }); });
+            .then((perfil) => { if (vigente && perfil.id === usuario) { ultimoPerfil = perfil; setCarga({ perfil, usuarioId: usuario }); } })
+            .catch((e) => {
+                if (!vigente) return;
+                const ingresar = e instanceof ErrorServicio && e.estado === 401;
+                // Un fallo al actualizar no quita el perfil que ya se ve
+                setCarga((previa) => !ingresar && previa && "perfil" in previa && previa.usuarioId === usuario ? previa : { error: mensajeError(e), ingresar, usuarioId: usuario });
+            });
         return () => { vigente = false; };
     }, [usuario, intento]); // eslint-disable-line react-hooks/exhaustive-deps -- la sección solo decide qué precargar
 
@@ -108,7 +107,7 @@ export default function Perfil({ vista }: { vista?: Vista }) {
     const abrirCierre = () => setModal(true);
     let contenido;
     if (vista === "editar") contenido = <EditarDatos key={perfil.id} perfil={perfil} menor={menor}
-        alGuardar={(p) => setCarga((previa) => previa?.usuarioId === p.id ? { perfil: p, usuarioId: p.id } : previa)} alRecargar={recargar} />;
+        alGuardar={(p) => { ultimoPerfil = p; setCarga((previa) => previa?.usuarioId === p.id ? { perfil: p, usuarioId: p.id } : previa); }} alRecargar={recargar} />;
     else contenido = {
         resumen: <Resumen menor={menor} perfil={perfil} />, datos: <MisDatos perfil={perfil} menor={menor} />,
         credencial: <MiCredencialPerfil perfil={perfil} menor={menor} />, eventos: <MisEventos key={perfil.id} />,

@@ -12,7 +12,7 @@ import { capacidadPanel, permisoPanel, rutaInicialPanel, tienePanel, ContextoPan
 // Solo se descarga si hace falta: el aviso «Sin permiso» dentro del panel (Figma 583:45548)
 const SinPermiso = lazy(() => import('./SinPermiso'));
 
-type Comprobacion = { identidad?: IdentidadPanel; error?: string; iniciar?: boolean; caducada?: boolean };
+type Comprobacion = { identidad?: IdentidadPanel; error?: string; iniciar?: boolean; caducada?: boolean; reintentable?: boolean };
 
 // Última comprobación, compartida entre pantallas: cada ruta monta su propio AccesoPanel y,
 // sin esto, el panel entero desaparecía mientras se volvía a preguntar por los permisos.
@@ -30,7 +30,9 @@ async function comprobar(): Promise<Comprobacion> {
         memoriaDeCuenta(acceso.usuarioId);
         return { identidad: { acceso, correo: data.session.user.email ?? 'Cuenta del personal' } };
     } catch (error) {
-        return { error: mensajeError(error), iniciar: error instanceof ErrorServicio && error.estado === 401 };
+        const estado = error instanceof ErrorServicio ? error.estado : undefined;
+        // Sin conexión o servidor reiniciando (ni 401 ni 403): no dice nada de los permisos de la cuenta
+        return { error: mensajeError(error), iniciar: estado === 401, reintentable: estado !== 401 && estado !== 403 };
     }
 }
 
@@ -38,15 +40,18 @@ async function comprobar(): Promise<Comprobacion> {
 export default function AccesoPanel({ children, libre = false }: { children: ReactNode; libre?: boolean }) {
     const { pathname, search } = useLocation();
     const [resultado, setResultado] = useState<Comprobacion | null>(ultima);
+    const [intento, setIntento] = useState(0);
     // Rendimiento (21 nov): mientras se comprueban los permisos se descarga ya el código de la pantalla (y sus datos,
     // si tiene precarga); antes empezaba hasta que la comprobación terminaba. El backend sigue validando cada petición.
     useEffect(() => { if (!ultima) precargarPanel(pathname); }, [pathname]);
     useEffect(() => {
         let activo = true;
         const revisar = () => comprobar().then((nueva) => {
-            ultima = nueva.iniciar ? null : nueva;
+            ultima = nueva.iniciar ? null : nueva.reintentable ? ultima : nueva;
             if (!activo) return;
             setResultado((previa) => {
+                // Un fallo de conexión no saca del panel a quien ya estaba trabajando
+                if (nueva.reintentable && previa?.identidad) return previa;
                 // La sesión caducó mientras se trabajaba: se queda el panel detrás y se avisa con una ventana
                 if (nueva.iniciar && previa?.identidad) return { ...previa, caducada: true };
                 // Si no cambió la cuenta ni sus permisos, se conserva el mismo objeto para no volver a pintar todo
@@ -62,11 +67,17 @@ export default function AccesoPanel({ children, libre = false }: { children: Rea
         window.addEventListener('focus', alEnfocar);
         void revisar();
         return () => { activo = false; window.removeEventListener('focus', alEnfocar); };
-    }, [pathname]);
+    }, [pathname, intento]);
 
     if (!resultado) return <EsqueletoPanel />;
     if (resultado.iniciar) return <Navigate to="/iniciar-sesion" replace />;
     const identidad = resultado.identidad;
+    if (!identidad && resultado.reintentable) return (
+        <PantallaEstado tono="guinda" icono={<IconoCandado />} etiqueta="Sin conexión" titulo="No pudimos comprobar tu acceso" texto={resultado.error ?? 'Inténtalo de nuevo.'}>
+            <button type="button" onClick={() => { setResultado(null); setIntento((n) => n + 1); }}>Reintentar</button>
+            <Link to="/" className="pantalla-estado__secundario">Volver al portal</Link>
+        </PantallaEstado>
+    );
     // Sin ningún permiso del panel no hay a dónde llevarla: pantalla completa
     if (!identidad || !tienePanel(identidad.acceso)) return (
         <PantallaEstado tono="guinda" icono={<IconoCandado />} etiqueta="Sin acceso" titulo="Tu cuenta no entra al panel"

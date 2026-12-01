@@ -1,9 +1,10 @@
 import { tienePanel } from "../../servicios/accesoPanel";
 import { useEffect, useRef, useState } from "react";
 import { tieneCapacidad } from "../../servicios/altaAsistida";
-import { cerrarSesion, consultarMiAcceso } from "../../servicios/auth";
+import { cerrarSesion } from "../../servicios/auth";
 import { salirConAnimacion } from "../sesion/transicion";
-import { obtenerSupabase, mensajeError } from "../../servicios/api";
+import { mensajeError } from "../../servicios/api";
+import { useSesionActual } from "../../servicios/sesion";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
 import { Icono, type NombreIcono } from "../../pages/admin/resumen/iconos";
 import MenuCuenta from "../../pages/publico/perfil/MenuCuenta";
@@ -25,9 +26,11 @@ const enlaces: { texto: string; ruta: string; icono: NombreIcono }[] = [
 
 // Barra blanca de arriba: logo, enlaces y botones de cuenta
 function Navegacion({ alCambiarSesion }: { alCambiarSesion?: (activa: boolean | null) => void }) {
-    const [correo, setCorreo] = useState("");
-    const [altaAsistida, setAltaAsistida] = useState(false);
-    const [panel, setPanel] = useState(false);
+    // La sesión se conoce desde el primer momento (servicios/sesion.ts): la barra no parpadea entre «Ingresar» y «Mi perfil»
+    const { usuario, correo: correoSesion, acceso, negada } = useSesionActual();
+    const correo = usuario && !negada ? correoSesion : "";
+    const altaAsistida = !!acceso && tieneCapacidad(acceso, "alta_asistida");
+    const panel = !!acceso && tienePanel(acceso);
     // Quien llegó desde el panel (misma pestaña, «Ver el portal») ve «Volver al panel» de inmediato, sin esperar a que se
     // confirmen sus permisos, y vuelve a la última pantalla que tenía abierta (PanelLayout la guarda en la pestaña).
     const [ultimaPanel] = useState(() => { try { return sessionStorage.getItem("panel-ultima-ruta"); } catch { return null; } });
@@ -51,45 +54,14 @@ function Navegacion({ alCambiarSesion }: { alCambiarSesion?: (activa: boolean | 
         cerrarMenu.current?.focus();
         return () => { document.removeEventListener("keydown", alTeclear); document.body.style.overflow = antes; document.body.classList.remove("menu-portal-abierto"); };
     }, [menuAbierto]);
-    useEffect(() => {
-        let activo = true;
-        let cancelar: (() => void) | undefined;
-        let generacion = 0;
-        obtenerSupabase().then(supabase => {
-            if (!activo) return;
-            const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => {
-                const actual = ++generacion;
-                // Evita reentrar al cliente Auth mientras emite el evento.
-                setTimeout(() => {
-                    if (!activo || actual !== generacion) return;
-                    if (!sesion) { setPanel(false); setAltaAsistida(false); setCorreo(""); alCambiarSesion?.(false); return; }
-                    consultarMiAcceso().then((acceso) => {
-                        if (activo && actual === generacion) {
-                            setPanel(tienePanel(acceso));
-                            setAltaAsistida(tieneCapacidad(acceso, "alta_asistida"));
-                            setCorreo(sesion.user.email ?? "Cuenta activa");
-                            alCambiarSesion?.(true);
-                        }
-                    }).catch(() => {
-                        if (activo && actual === generacion) { setPanel(false); setAltaAsistida(false); setCorreo(""); alCambiarSesion?.(null); }
-                    });
-                }, 0);
-            });
-            cancelar = () => data.subscription.unsubscribe();
-        }).catch(() => {
-            // Sin backend no se puede tener sesión: se trata como visitante
-            // (la consulta pública sigue disponible y se muestra "Crea tu cuenta").
-            if (activo) alCambiarSesion?.(false);
-        });
-        return () => { activo = false; cancelar?.(); };
-    }, [alCambiarSesion]);
+    useEffect(() => { alCambiarSesion?.(usuario === undefined || negada ? null : !!usuario); }, [alCambiarSesion, usuario, negada]);
     const navegar = useNavigate();
     // Al cerrar sesión se regresa al Inicio del portal (desde cualquier página)
     async function salir() {
         setCerrando(true); setError("");
         try {
             // Con la animación de salida (components/salida): «Cerrando tu sesión…» → «Hasta pronto» → Inicio
-            await salirConAnimacion({ tema: "portal", cerrar: cerrarSesion, ir: () => { setPanel(false); setAltaAsistida(false); setCorreo(""); alCambiarSesion?.(false); navegar("/", { replace: true }); } });
+            await salirConAnimacion({ tema: "portal", cerrar: cerrarSesion, ir: () => navegar("/", { replace: true }) });
         }
         catch (error) { setError(mensajeError(error)); }
         finally { setCerrando(false); }

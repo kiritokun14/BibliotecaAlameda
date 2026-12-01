@@ -1,11 +1,18 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
-import { consultarMiRanking, consultarRanking, type MiSemanaRanking, type PuestoRanking, type RankingSemanal } from "../../../servicios/progreso";
+import { consultarMiProgreso, consultarMiRanking, consultarRanking, rankingEnMemoria, type MiSemanaRanking, type PuestoRanking, type RankingSemanal } from "../../../servicios/progreso";
+import { insigniasDe, insigniasDelResumen, type EstadoInsignia } from "../../../servicios/insignias";
+import { Medalla } from "../../../components/portal/Insignias";
 import { Bloque, EncabezadoSeccion } from "./Bloque";
+import type { VistaRanking } from "./RankingDetalle";
 import "./Ranking.css";
 import circulo1 from "../../../assets/inicio/cifras-circulo-1.svg";
 import circulo2 from "../../../assets/inicio/cifras-circulo-2.svg";
 import iconoEstrella from "../../../assets/perfil/menu-estrella.svg";
+
+// La ventana «Ver todo» solo se descarga al abrirla
+const RankingDetalle = lazy(() => import("./RankingDetalle"));
+const CATALOGO = insigniasDe({ asistencias: 0, clubes: 0, talleres: 0, credencial: 0, propuestas: 0 });
 
 // Ranking semanal del inicio: un bloque dorado como los demás (mismo alto y separación).
 // Izquierda: podio con los tres primeros. Derecha: del cuarto al décimo; si todavía no hay tantos, cómo se suma.
@@ -27,6 +34,18 @@ const PASOS = [
     { titulo: "Suma", texto: "Con tu credencial vigente, cada sesión cuenta." },
 ];
 
+// La corona del primer lugar (dibujada aquí: no está en el catálogo de íconos)
+function Corona() {
+    return (
+        <svg className="ranking-corona" viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M6 38 2 12l15 10L32 3l15 19 15-10-4 26Z" fill="#e6d194" stroke="#c9a24a" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M6 38h52v4H6Z" fill="#c9a24a" />
+            <circle cx="32" cy="27" r="4" fill="#9b2247" /><circle cx="17" cy="30" r="3" fill="#1f6b5c" /><circle cx="47" cy="30" r="3" fill="#1f6b5c" />
+            <circle cx="32" cy="4" r="3.5" fill="#fffdf8" /><circle cx="3" cy="12" r="2.6" fill="#fffdf8" /><circle cx="61" cy="12" r="2.6" fill="#fffdf8" />
+        </svg>
+    );
+}
+
 function Podio({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number | null }) {
     return (
         <ol className="ranking-podio" aria-label="Primeros lugares de la semana">
@@ -37,8 +56,9 @@ function Podio({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number |
                 const mia = !!fila && miFila === i + 1;
                 return (
                     <li key={i} className={`ranking-podio__lugar ranking-podio__lugar--orden-${i + 1} ranking-podio__lugar--${lugar}${fila ? "" : " ranking-podio__lugar--libre"}`}>
+                        {lugar === 1 && <Corona />}
                         <span className="ranking-podio__avatar" aria-hidden="true">{fila?.nombre.trim().charAt(0).toUpperCase()}</span>
-                        <p className="ranking-podio__nombre" title={fila?.nombre}>{fila?.nombre ?? "Lugar libre"}</p>
+                        <p className="ranking-podio__nombre" title={fila?.nombre}>{fila?.nombre ?? (i === 0 ? "¿Serás tú?" : "Lugar libre")}</p>
                         {mia && <span className="ranking-tu">Tú</span>}
                         {fila && <p className="ranking-podio__total">{participaciones(fila.participaciones)}</p>}
                         <span className="ranking-podio__escalon"><span className="solo-lectores">Lugar </span><strong>{fila?.puesto ?? i + 1}</strong></span>
@@ -58,6 +78,7 @@ function Lista({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number |
                 return (
                     <li key={i} className={`ranking-lista__fila${mia ? " ranking-lista__fila--mia" : ""}`}>
                         <span className="ranking-lista__puesto">{fila.puesto}</span>
+                        <span className="ranking-lista__inicial" aria-hidden="true">{fila.nombre.trim().charAt(0).toUpperCase()}</span>
                         <span className="ranking-lista__nombre" title={fila.nombre}>{fila.nombre}</span>
                         {mia && <span className="ranking-tu">Tú</span>}
                         <span className="ranking-lista__barra" aria-hidden="true"><span style={{ "--avance": fila.participaciones / maximo } as CSSProperties} /></span>
@@ -65,6 +86,12 @@ function Lista({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number |
                     </li>
                 );
             })}
+            {puestos.length < 8 && (
+                <li className="ranking-lista__invita">
+                    <strong>Todavía hay lugares</strong>
+                    <span>Asiste a una actividad esta semana y aparece aquí.</span>
+                </li>
+            )}
         </ol>
     );
 }
@@ -98,18 +125,68 @@ function TuSemana({ semana }: { semana: MiSemanaRanking }) {
     );
 }
 
+// Medallas en el pie: las desbloqueadas (o las primeras del catálogo, sin sesión). Abre la ventana en «Insignias».
+function TiraInsignias({ insignias, sesion, alAbrir }: { insignias: EstadoInsignia[] | null; sesion: boolean; alAbrir: () => void }) {
+    if (!insignias) return null;
+    const ganadas = insignias.filter((i) => i.obtenida);
+    const muestra = (ganadas.length ? ganadas : insignias).slice(0, 4);
+    const texto = !sesion ? `${insignias.length} insignias por ganar` : ganadas.length ? `${ganadas.length} de ${insignias.length} insignias` : "Gana tu primera insignia";
+    return (
+        <button type="button" className="ranking-insignias" onClick={alAbrir}>
+            <span className="ranking-insignias__medallas" aria-hidden="true">{muestra.map((i) => <Medalla key={i.id} insignia={sesion ? i : { ...i, obtenida: true }} tamano={30} />)}</span>
+            {texto}
+        </button>
+    );
+}
+
+const completo = (datos: RankingSemanal) => Boolean(datos.inicio && datos.fin && datos.puestos.every((fila) => fila.nombre?.trim()));
+
 export default function Ranking({ sesion }: { sesion: boolean }) {
-    const [resultado, setResultado] = useState<RankingSemanal | "error">();
+    // Se pinta al instante lo último que se sabe; la consulta ya salió al abrir Inicio. Con sesión se suma «Tu semana».
+    const [publico, setPublico] = useState<RankingSemanal | "error" | undefined>(rankingEnMemoria);
+    const [propio, setPropio] = useState<RankingSemanal>();
     const [intento, reintentar] = useState(0);
+    const seccion = useRef<HTMLElement>(null);
+    const [visto, setVisto] = useState(() => typeof IntersectionObserver === "undefined"); // ya entró en pantalla: se levanta el podio
+    const [enPantalla, setEnPantalla] = useState(visto); // fuera de pantalla, las animaciones se detienen
 
     useEffect(() => {
+        if (!seccion.current || typeof IntersectionObserver === "undefined") return;
+        const observador = new IntersectionObserver(([e]) => {
+            setEnPantalla(e.isIntersecting);
+            if (e.intersectionRatio >= 0.3) setVisto(true);
+        }, { threshold: [0, 0.3] });
+        observador.observe(seccion.current);
+        return () => observador.disconnect();
+    }, []);
+    useEffect(() => {
         let vigente = true;
-        (sesion ? consultarMiRanking() : consultarRanking()).then(datos => {
-            if (vigente) setResultado(datos.inicio && datos.fin && datos.puestos.every(fila => fila.nombre?.trim()) ? datos : "error");
-        }).catch(() => { if (vigente) setResultado("error"); });
+        consultarRanking().then((datos) => { if (vigente) setPublico(completo(datos) ? datos : "error"); })
+            .catch(() => { if (vigente) setPublico((antes) => (antes && antes !== "error" ? antes : "error")); });
         return () => { vigente = false; };
+    }, [intento]);
+    useEffect(() => {
+        if (!sesion) return;
+        let vigente = true;
+        consultarMiRanking().then((datos) => { if (vigente && completo(datos)) setPropio(datos); }).catch(() => undefined); // sin «Tu semana», queda el público
+        return () => { vigente = false; setPropio(undefined); };
     }, [intento, sesion]);
 
+    // Insignias de la persona con sesión: se piden cuando la sección se acerca
+    const [ganadas, setGanadas] = useState<EstadoInsignia[] | "error">();
+    const [intentoInsignias, setIntentoInsignias] = useState(0);
+    const [ventana, setVentana] = useState<VistaRanking | null>(null);
+    const pedirInsignias = sesion && enPantalla;
+    useEffect(() => {
+        if (!pedirInsignias) return;
+        let vigente = true;
+        consultarMiProgreso().then((p) => { if (vigente) setGanadas(insigniasDelResumen(p.resumen)); })
+            .catch(() => { if (vigente) setGanadas((antes) => (Array.isArray(antes) ? antes : "error")); });
+        return () => { vigente = false; };
+    }, [pedirInsignias, intentoInsignias]);
+    useEffect(() => { if (!sesion) return () => undefined; return () => setGanadas(undefined); }, [sesion]); // al salir no queda nada de la cuenta
+
+    const resultado = (sesion ? propio : undefined) ?? publico;
     const datos = resultado === "error" ? undefined : resultado;
     const puestos = datos?.puestos ?? [];
     const semana = datos?.miSemana;
@@ -118,8 +195,8 @@ export default function Ranking({ sesion }: { sesion: boolean }) {
     const texto = datos && `${periodo(datos.inicio, datos.fin)}${empate ? ". Hay empate en el primer lugar" : ""}`;
 
     return (
-        <section id="ranking-semanal" className="seccion-inicio seccion-inicio--crema ranking-seccion">
-            <Bloque tema="dorado" className="ranking" circulos={[circulo1, circulo2]}>
+        <section id="ranking-semanal" ref={seccion} className="seccion-inicio seccion-inicio--crema ranking-seccion">
+            <Bloque tema="dorado" className={`ranking ${!datos ? "" : visto ? "ranking--visto" : "ranking--espera"}${enPantalla ? "" : " ranking--pausa"}`} circulos={[circulo1, circulo2]}>
                 <EncabezadoSeccion etiqueta="Ranking semanal" iconoEtiqueta={iconoEstrella}
                     titulo={<>Quienes más <span>participan</span></>} texto={texto} />
 
@@ -127,7 +204,7 @@ export default function Ranking({ sesion }: { sesion: boolean }) {
                     <div className="ranking-aviso" role="alert">
                         <strong>No pudimos cargar el ranking</strong>
                         <p>Revisa tu conexión e inténtalo de nuevo.</p>
-                        <button type="button" className="boton-dorado ranking-boton" onClick={() => { setResultado(undefined); reintentar(n => n + 1); }}>Reintentar</button>
+                        <button type="button" className="boton-dorado ranking-boton" onClick={() => { setPublico(undefined); reintentar(n => n + 1); }}>Reintentar</button>
                     </div>
                 ) : (
                     <div className={`ranking-cuerpo${datos ? "" : " ranking-cuerpo--cargando"}`} aria-busy={!datos}>
@@ -143,8 +220,19 @@ export default function Ranking({ sesion }: { sesion: boolean }) {
                     {semana ? <TuSemana semana={semana} /> : (
                         <p className="nota-ejemplo">{datos && !puestos.length ? "Aún no hay participaciones esta semana: el primer lugar puede ser tuyo." : "Cuentan las asistencias verificadas, de lunes a domingo."}</p>
                     )}
-                    <Link to="/eventos" className="boton-dorado boton-dorado--chico ranking-boton">Participar en actividades</Link>
+                    <div className="ranking-acciones">
+                        <TiraInsignias insignias={sesion ? (Array.isArray(ganadas) ? ganadas : null) : CATALOGO} sesion={sesion} alAbrir={() => setVentana("insignias")} />
+                        <button type="button" className="boton-dorado boton-dorado--chico ranking-boton ranking-boton--todo" onClick={() => setVentana("lugares")}>Ver todo</button>
+                        <Link to="/eventos" className="boton-dorado boton-dorado--chico ranking-boton">Participar en actividades</Link>
+                    </div>
                 </div>
+                {ventana && (
+                    <Suspense fallback={null}>
+                        <RankingDetalle datos={datos} periodo={datos ? periodo(datos.inicio, datos.fin) : ""} sesion={sesion} vistaInicial={ventana}
+                            insignias={sesion ? (Array.isArray(ganadas) ? ganadas : null) : CATALOGO} errorInsignias={ganadas === "error"}
+                            alReintentar={() => { setGanadas(undefined); setIntentoInsignias((n) => n + 1); }} alCerrar={() => setVentana(null)} />
+                    </Suspense>
+                )}
             </Bloque>
         </section>
     );

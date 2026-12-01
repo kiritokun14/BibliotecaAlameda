@@ -46,6 +46,11 @@ export function insigniasDe(datos: DatosInsignias): EstadoInsignia[] {
     });
 }
 
+// Las insignias de una persona según su resumen de progreso (GET /progreso/mio)
+export function insigniasDelResumen(r: { validas: number; credencial: { vigente: boolean } | null; insignias?: { clubes: number; talleres: number; propuestas: number } }) {
+    return insigniasDe({ asistencias: r.validas, clubes: r.insignias?.clubes ?? 0, talleres: r.insignias?.talleres ?? 0, credencial: r.credencial?.vigente ? 1 : 0, propuestas: r.insignias?.propuestas ?? 0 });
+}
+
 // Cuenta clubes y talleres por el nombre de la actividad (mientras el backend no dé el tipo de cada asistencia)
 export function contarPorTipo(actividades: string[]) {
     const n = (palabra: RegExp) => actividades.filter((a) => palabra.test(a.toLowerCase())).length;

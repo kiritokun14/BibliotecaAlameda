@@ -12,56 +12,102 @@
 
 .ranking-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 24px; position: relative; width: 100%; max-width: 1104px; }
 
-/* ---------- Podio ---------- */
+/* ---------- Podio: un escenario verde con reflectores y confeti ---------- */
 .ranking-podio {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; min-height: 418px; margin: 0; padding: 20px 20px 0; box-sizing: border-box; overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.75); border-radius: 28px; background: rgba(255, 253, 248, 0.62); box-shadow: 0 12px 28px rgba(107, 79, 18, 0.16); list-style: none;
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; min-height: 418px; margin: 0; padding: 20px 22px 0; box-sizing: border-box; overflow: hidden;
+  border: 2px solid #e6d194; border-radius: 28px; list-style: none; isolation: isolate;
+  background: radial-gradient(circle at 50% 46%, rgba(230, 209, 148, 0.38), transparent 46%), radial-gradient(circle at 50% 120%, rgba(201, 162, 74, 0.5), transparent 55%), linear-gradient(170deg, #0b3b33, #164f44 60%, #0b3b33);
+  box-shadow: 0 18px 40px rgba(11, 59, 51, 0.4);
 }
-.ranking-podio__lugar { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; animation: ranking-sube 0.5s ease-out backwards; }
+/* Reflectores: tres haces desde arriba que se mecen despacio */
+.ranking-podio::before {
+  content: ""; position: absolute; z-index: -1; inset: -10% -10% 0; pointer-events: none; transform-origin: 50% 0;
+  background:
+    conic-gradient(from 150deg at 18% 0%, transparent 0deg, rgba(246, 238, 218, 0.22) 9deg, transparent 18deg),
+    conic-gradient(from 192deg at 82% 0%, transparent 0deg, rgba(246, 238, 218, 0.22) 9deg, transparent 18deg),
+    conic-gradient(from 166deg at 50% 0%, transparent 0deg, rgba(230, 209, 148, 0.28) 14deg, transparent 28deg);
+  animation: ranking-luces 8s ease-in-out infinite alternate;
+}
+/* Confeti en los colores de la institución (una imagen de fondo por pieza) */
+.ranking-podio::after {
+  content: ""; position: absolute; z-index: -1; inset: 14px 14px 38%; pointer-events: none; background-repeat: no-repeat;
+  background-image:
+    linear-gradient(35deg, transparent 38%, #d9778f 38% 62%, transparent 62%), linear-gradient(-30deg, transparent 38%, #e6d194 38% 62%, transparent 62%),
+    linear-gradient(60deg, transparent 38%, #fffdf8 38% 62%, transparent 62%), linear-gradient(20deg, transparent 38%, #c9a24a 38% 62%, transparent 62%),
+    linear-gradient(-50deg, transparent 38%, #d9778f 38% 62%, transparent 62%), linear-gradient(45deg, transparent 38%, #e6d194 38% 62%, transparent 62%),
+    linear-gradient(-20deg, transparent 38%, #fffdf8 38% 62%, transparent 62%), linear-gradient(75deg, transparent 38%, #c9a24a 38% 62%, transparent 62%),
+    radial-gradient(circle, #e6d194 48%, transparent 52%), radial-gradient(circle, #fffdf8 48%, transparent 52%);
+  background-size: 14px 14px, 15px 15px, 11px 11px, 13px 13px, 14px 14px, 16px 16px, 11px 11px, 13px 13px, 7px 7px, 6px 6px;
+  background-position: 8% 46%, 22% 8%, 30% 36%, 3% 82%, 74% 6%, 90% 30%, 78% 48%, 97% 76%, 14% 18%, 66% 22%;
+  animation: detalle-mecer 9s ease-in-out infinite alternate;
+}
+.ranking-podio__lugar { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
 /* Primero al centro, segundo a la izquierda, tercero a la derecha (el orden de lectura sigue siendo 1, 2, 3) */
-.ranking-podio__lugar--orden-1 { order: 2; animation-delay: 0.18s; }
-.ranking-podio__lugar--orden-2 { order: 1; animation-delay: 0.09s; }
-.ranking-podio__lugar--orden-3 { order: 3; }
+.ranking-podio__lugar--orden-1 { --espera: 0.36s; order: 2; }
+.ranking-podio__lugar--orden-2 { --espera: 0.18s; order: 1; }
+.ranking-podio__lugar--orden-3 { --espera: 0s; order: 3; }
+.ranking-corona { position: relative; z-index: 1; flex: none; width: 56px; height: 39px; margin-bottom: -4px; transform-origin: 50% 100%; animation: ranking-corona 4s ease-in-out infinite alternate; }
 .ranking-podio__avatar {
   display: grid; flex: none; place-items: center; width: 66px; height: 66px; margin-bottom: 8px; box-sizing: border-box; border-radius: 50%;
-  background: #164f44; color: #fff; font-size: 24px; font-weight: 700; box-shadow: 0 0 0 4px #f2e3b8, 0 8px 16px rgba(22, 79, 68, 0.22);
+  background: linear-gradient(150deg, #1f6b5c, #0b3b33); color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 0 0 4px #f6eeda, 0 10px 20px rgba(0, 0, 0, 0.3);
 }
-.ranking-podio__lugar--1 .ranking-podio__avatar { width: 88px; height: 88px; background: #9b2247; font-size: 36px; box-shadow: 0 0 0 4px #c9a24a, 0 10px 20px rgba(107, 21, 54, 0.26); }
-.ranking-podio__lugar--3 .ranking-podio__avatar { background: #6b4f12; }
-.ranking .ranking-podio__nombre { max-width: 100%; margin: 0; overflow: hidden; color: #161a1d; font-size: 16px; line-height: 21px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.ranking .ranking-podio__total { margin: 0; color: #4a3d16; font-size: 13px; line-height: 18px; font-weight: 600; }
-.ranking-podio__escalon { display: grid; align-content: start; justify-items: center; width: 100%; margin-top: 10px; padding-top: 10px; box-sizing: border-box; border-radius: 16px 16px 0 0; color: #fff; }
-.ranking-podio__escalon strong { font-size: 32px; line-height: 36px; }
-.ranking-podio__lugar--1 .ranking-podio__escalon { height: 176px; background: linear-gradient(180deg, #9b2247, #611232); }
-.ranking-podio__lugar--2 .ranking-podio__escalon { height: 134px; background: linear-gradient(180deg, #1f6b5c, #0b3b33); }
-.ranking-podio__lugar--3 .ranking-podio__escalon { height: 98px; background: linear-gradient(180deg, #8a6a1f, #6b4f12); }
+.ranking-podio__lugar--1 .ranking-podio__avatar { width: 88px; height: 88px; margin-top: 4px; background: linear-gradient(150deg, #9b2247, #611232); font-size: 38px; box-shadow: 0 0 0 5px #e6d194, 0 0 0 9px rgba(230, 209, 148, 0.3), 0 0 36px rgba(230, 209, 148, 0.65); }
+.ranking-podio__lugar--3 .ranking-podio__avatar { background: linear-gradient(150deg, #8a6a1f, #6b4f12); }
+.ranking .ranking-podio__nombre { max-width: 100%; margin: 0; overflow: hidden; color: #fff; font-size: 16px; line-height: 22px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ranking .ranking-podio__lugar--1 .ranking-podio__nombre { margin-top: 4px; color: #f2e3b8; font-size: 20px; line-height: 26px; }
+.ranking .ranking-podio__total { margin: 0; color: #f6eeda; font-size: 13px; line-height: 18px; font-weight: 600; }
+/* Escalones: tapa clara arriba (da volumen) y el número grande */
+.ranking-podio__escalon {
+  position: relative; display: grid; align-content: start; justify-items: center; width: 100%; margin-top: 12px; padding-top: 18px; box-sizing: border-box; overflow: hidden;
+  border-radius: 14px 14px 0 0; color: #fff; transform-origin: 50% 100%;
+}
+.ranking-podio__escalon::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: rgba(255, 255, 255, 0.4); }
+.ranking-podio__escalon strong { font-size: 40px; line-height: 44px; }
+.ranking-podio__lugar--1 .ranking-podio__escalon { height: 160px; background: linear-gradient(180deg, #f2e3b8, #c9a24a 60%, #a5822f); color: #611232; box-shadow: 0 -6px 30px rgba(230, 209, 148, 0.45); }
+.ranking-podio__lugar--1 .ranking-podio__escalon strong { font-size: 60px; line-height: 64px; }
+.ranking-podio__lugar--2 .ranking-podio__escalon { height: 122px; background: linear-gradient(180deg, #fffdf8, #d9d3c4 70%, #b9b3a5); color: #0b3b33; }
+.ranking-podio__lugar--3 .ranking-podio__escalon { height: 88px; background: linear-gradient(180deg, #9b2247, #611232); }
 /* Lugar libre: el mismo escalón con el avatar punteado */
-.ranking-podio__lugar--libre .ranking-podio__avatar { border: 2px dashed #8a6a1f; background: rgba(255, 255, 255, 0.7); box-shadow: none; }
-.ranking .ranking-podio__lugar--libre .ranking-podio__nombre { color: #4a3d16; font-size: 14px; font-weight: 600; }
+.ranking-podio__lugar--libre .ranking-podio__avatar { border: 2px dashed #e6d194; background: rgba(255, 255, 255, 0.1); box-shadow: none; }
+.ranking-podio__lugar--1.ranking-podio__lugar--libre .ranking-podio__avatar { background: rgba(230, 209, 148, 0.18); box-shadow: 0 0 36px rgba(230, 209, 148, 0.45); }
 
-.ranking-tu { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #164f44; color: #fff; font-size: 12px; line-height: 17px; font-weight: 700; }
+/* Al llegar a la sección: los escalones se levantan (3, 2, 1) y cada persona aparece sobre el suyo */
+.ranking--espera .ranking-podio__lugar > * { opacity: 0; }
+.ranking--visto .ranking-podio__escalon { animation: ranking-escalon 0.5s ease-out var(--espera) backwards; }
+.ranking--visto .ranking-podio__lugar > :not(.ranking-podio__escalon, .ranking-corona) { animation: ranking-sube 0.5s ease-out calc(var(--espera) + 0.2s) backwards; }
+.ranking--visto .ranking-corona { animation: ranking-cae 0.5s ease-out 0.9s backwards, ranking-corona 4s ease-in-out 1.4s infinite alternate; }
+
+.ranking-tu { display: inline-block; flex: none; padding: 1px 9px; border-radius: 999px; background: #164f44; color: #fff; font-size: 12px; line-height: 17px; font-weight: 700; }
+.ranking-podio .ranking-tu { margin: 2px 0; background: #e6d194; color: #611232; }
 
 /* ---------- Derecha: lugares siguientes o cómo se suma ---------- */
-.ranking-lateral { display: flex; flex-direction: column; min-width: 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid #e2ded5; border-radius: 28px; background: #fffdf8; box-shadow: 0 12px 28px rgba(107, 79, 18, 0.16); }
+.ranking-lateral { display: flex; flex-direction: column; min-width: 0; padding: 14px 18px; box-sizing: border-box; border: 2px solid #fff; border-radius: 28px; background: #fffdf8; box-shadow: 0 18px 40px rgba(107, 79, 18, 0.24); }
 .ranking-lista { display: flex; flex: 1; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ranking-lista__fila { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 40px; max-height: 60px; padding: 0 10px; border-radius: 14px; background: #f7f5f0; animation: ranking-sube 0.5s ease-out backwards; }
-.ranking-lista__fila:nth-child(2) { animation-delay: 0.06s; }
-.ranking-lista__fila:nth-child(3) { animation-delay: 0.12s; }
-.ranking-lista__fila:nth-child(n + 4) { animation-delay: 0.18s; }
-.ranking-lista__fila--mia { background: #e4efeb; box-shadow: inset 0 0 0 1.5px #164f44; }
-.ranking-lista__puesto { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #f2e3b8; color: #6b4f12; font-size: 14px; font-weight: 700; }
-.ranking-lista__fila--mia .ranking-lista__puesto { background: #164f44; color: #fff; }
-.ranking-lista__nombre { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.ranking-lista__barra { flex: 0 0 110px; height: 8px; overflow: hidden; border-radius: 999px; background: #e6dfcc; }
-.ranking-lista__barra span { display: block; width: calc(var(--avance) * 100%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #164f44, #1f6b5c); }
-.ranking-lista__total { flex: none; min-width: 26px; color: #164f44; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; }
+.ranking-lista__fila { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 40px; max-height: 60px; padding: 0 12px; border-radius: 14px; background: #f7f5f0; }
+.ranking--visto .ranking-lista__fila { animation: ranking-sube 0.5s ease-out backwards; }
+.ranking--visto .ranking-lista__fila:nth-child(2) { animation-delay: 0.06s; }
+.ranking--visto .ranking-lista__fila:nth-child(3) { animation-delay: 0.12s; }
+.ranking--visto .ranking-lista__fila:nth-child(n + 4) { animation-delay: 0.18s; }
+.ranking-lista__fila--mia { background: linear-gradient(90deg, #e4efeb, #f6eeda); box-shadow: inset 0 0 0 2px #c9a24a; }
+.ranking-lista__puesto { flex: none; width: 22px; color: #7d1b3a; font-size: 19px; font-weight: 800; text-align: center; }
+.ranking-lista__inicial { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(150deg, #1f6b5c, #0b3b33); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px #e6d194; }
+.ranking-lista__nombre { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.ranking-lista__barra { flex: 0 0 120px; height: 10px; overflow: hidden; border-radius: 999px; background: #e6dfcc; }
+.ranking-lista__barra span { display: block; width: calc(var(--avance) * 100%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #164f44, #1f6b5c 50%, #c9a24a); transform-origin: left; }
+.ranking--visto .ranking-lista__barra span { animation: ranking-barra 0.6s ease-out 0.3s backwards; }
+.ranking-lista__total { flex: none; min-width: 26px; color: #164f44; font-size: 17px; text-align: right; font-variant-numeric: tabular-nums; }
 
-.ranking-pasos { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 14px; padding: 4px; }
-.ranking-pasos h3 { margin: 0; color: #0b3b33; font-size: 20px; line-height: 26px; }
-.ranking-pasos ol { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ranking-pasos li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: #f7f5f0; }
-.ranking-pasos__numero { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #164f44; color: #fff; font-size: 16px; font-weight: 700; box-shadow: 0 0 0 3px #f2e3b8; }
-.ranking-pasos li strong { color: #161a1d; font-size: 15px; line-height: 20px; }
+.ranking-lista__invita { display: flex; flex: 2 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px; margin-top: 4px; padding: 12px; border: 2px dashed #c9a24a; border-radius: 16px; background: #f6eeda; color: #4a3d16; font-size: 14px; text-align: center; }
+.ranking-lista__invita strong { color: #0b3b33; font-size: 17px; }
+
+.ranking-pasos { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 16px; padding: 4px; }
+.ranking-pasos h3 { margin: 0; color: #0b3b33; font-size: 22px; line-height: 28px; }
+.ranking-pasos ol { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ranking-pasos li { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 18px; background: #f7f5f0; }
+.ranking-pasos__numero { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(150deg, #1f6b5c, #0b3b33); color: #fff; font-size: 19px; font-weight: 700; box-shadow: 0 0 0 4px #f2e3b8; }
+.ranking-pasos li:nth-child(2) .ranking-pasos__numero { background: linear-gradient(150deg, #9b2247, #611232); }
+.ranking-pasos li:nth-child(3) .ranking-pasos__numero { background: linear-gradient(150deg, #e6d194, #c9a24a); color: #4a3508; }
+.ranking-pasos li strong { color: #161a1d; font-size: 16px; line-height: 21px; }
 .ranking-pasos li p { margin: 0; color: #4d4a44; font-size: 14px; line-height: 20px; }
 
 /* ---------- Pie ---------- */
@@ -73,6 +119,17 @@
 .ranking-semana > span { padding: 7px 14px; border-radius: 999px; background: #fffdf8; font-weight: 600; }
 .ranking-semana__titulo { padding: 7px 14px; border-radius: 999px; background: #9b2247; color: #fff; }
 
+.ranking-acciones { display: flex; flex: none; align-items: center; gap: 10px; margin-left: auto; }
+.pagina-publica .ranking .ranking-pie .boton-dorado { min-width: 0; }
+.pagina-publica .ranking .ranking-boton--todo { border: 2px solid #164f44; background: transparent; color: #0b3b33; }
+/* Tira de medallas: abre la ventana en «Insignias» */
+.ranking-insignias { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px 0 12px; border: 0; border-radius: 999px; background: #fffdf8; color: #0b3b33; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 14px rgba(107, 79, 18, 0.2); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.ranking-insignias:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(107, 79, 18, 0.28); }
+.ranking-insignias:focus-visible { outline: 3px solid #7d1b3a; outline-offset: 3px; }
+.ranking-insignias__medallas { display: flex; }
+.ranking-insignias__medallas svg { margin-left: -8px; }
+.ranking-insignias__medallas svg:first-child { margin-left: 0; }
+
 /* ---------- Carga y error ---------- */
 .ranking-cuerpo--cargando > :is(.ranking-podio, .ranking-lateral) { opacity: 0.45; }
 .ranking-cargando { position: absolute; z-index: 1; top: 50%; left: 50%; margin: 0; padding: 10px 20px; border-radius: 999px; background: #fffdf8; color: #164f44; font-size: 15px; font-weight: 700; box-shadow: 0 8px 20px rgba(107, 79, 18, 0.2); transform: translate(-50%, -50%); }
@@ -80,29 +137,47 @@
 .ranking-aviso strong { color: #0b3b33; font-size: 20px; }
 .ranking-aviso p { margin: 0 0 6px; color: #4d4a44; font-size: 15px; }
 
+/* Fuera de pantalla nada se anima (no gasta procesador ni batería) */
+.ranking--pausa .ranking-podio::before, .ranking--pausa .ranking-podio::after, .ranking--pausa .ranking-corona { animation-play-state: paused; }
+
 @keyframes ranking-sube { from { opacity: 0; transform: translateY(14px); } }
-@media (prefers-reduced-motion: reduce) { :is(.ranking-podio__lugar, .ranking-lista__fila) { animation: none; } }
+@keyframes ranking-escalon { from { opacity: 0; transform: scaleY(0); } }
+@keyframes ranking-cae { from { opacity: 0; transform: translateY(-22px) rotate(-14deg); } }
+@keyframes ranking-corona { from { rotate: -4deg; } to { rotate: 4deg; } }
+@keyframes ranking-barra { from { transform: scaleX(0); } }
+@keyframes ranking-luces { from { rotate: -3deg; } to { rotate: 3deg; } }
+@media (prefers-reduced-motion: reduce) {
+  .ranking-podio::before, .ranking-podio::after, .ranking .ranking-podio__lugar > *, .ranking .ranking-lista__fila, .ranking .ranking-lista__barra span { animation: none !important; }
+  .ranking--espera .ranking-podio__lugar > * { opacity: 1; }
+}
 
 /* Pantallas bajas: primero menos alto (1280 × 720) y, si aún no cabe (laptop con barras), menos aire */
 @media (min-width: 1025px) and (max-height: 760px) {
   .pagina-publica .bloque.ranking { gap: 16px; padding-top: 40px; padding-bottom: 20px; }
   .ranking-podio, .ranking-aviso { min-height: 372px; }
-  .ranking-podio__lugar--1 .ranking-podio__escalon { height: 142px; }
-  .ranking-podio__lugar--2 .ranking-podio__escalon { height: 108px; }
-  .ranking-podio__lugar--3 .ranking-podio__escalon { height: 80px; }
+  .ranking-podio__lugar--1 .ranking-podio__escalon { height: 122px; }
+  .ranking-podio__lugar--2 .ranking-podio__escalon { height: 94px; }
+  .ranking-podio__lugar--3 .ranking-podio__escalon { height: 70px; }
+  .ranking-pasos li { padding: 12px 14px; }
 }
 @media (min-width: 1025px) and (max-height: 690px) {
   .pagina-publica .bloque.ranking { gap: 14px; padding-top: 36px; padding-bottom: 18px; }
   .ranking .titulo-seccion { font-size: 38px; line-height: 44px; }
   .ranking-podio, .ranking-aviso { min-height: 304px; }
-  .ranking-podio { padding-top: 14px; }
-  .ranking-podio__avatar { width: 54px; height: 54px; }
-  .ranking-podio__lugar--1 .ranking-podio__avatar { width: 68px; height: 68px; font-size: 28px; }
-  .ranking-podio__lugar--1 .ranking-podio__escalon { height: 104px; }
-  .ranking-podio__lugar--2 .ranking-podio__escalon { height: 78px; }
-  .ranking-podio__lugar--3 .ranking-podio__escalon { height: 58px; }
+  .ranking-podio { padding-top: 12px; }
+  .ranking-corona { width: 40px; height: 28px; }
+  .ranking-podio__avatar { width: 52px; height: 52px; font-size: 21px; }
+  .ranking-podio__lugar--1 .ranking-podio__avatar { width: 66px; height: 66px; font-size: 28px; }
+  .ranking-podio__escalon { margin-top: 8px; padding-top: 12px; }
+  .ranking-podio__escalon strong { font-size: 26px; line-height: 28px; }
+  .ranking-podio__lugar--1 .ranking-podio__escalon strong { font-size: 44px; line-height: 48px; }
+  .ranking-podio__lugar--1 .ranking-podio__escalon { height: 92px; }
+  .ranking-podio__lugar--2 .ranking-podio__escalon { height: 70px; }
+  .ranking-podio__lugar--3 .ranking-podio__escalon { height: 50px; }
   .ranking-lateral { padding: 10px 14px; }
   .ranking-lista__fila { min-height: 36px; }
+  .ranking-lista__inicial { width: 28px; height: 28px; }
   .ranking-pasos { gap: 10px; }
+  .ranking-pasos ol { gap: 8px; }
   .ranking-pasos li { padding: 9px 12px; }
 }

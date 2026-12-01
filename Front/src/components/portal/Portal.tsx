@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import "./Portal.css";
 import logoMexico from "../../assets/comun/logos/logo-gobierno-mexico.webp";
 import logoNayarit from "../../assets/comun/logos/logo-nayarit-blanco.png";
+import logoTecnm from "../../assets/comun/logos/logo-tecnm-blanco.webp";
+import logoIttepic from "../../assets/comun/logos/logo-ittepic.webp";
 import facebookGrande from "../../assets/portal/red-facebook-30.svg";
 import instagramGrande from "../../assets/portal/red-instagram-30.svg";
 import whatsappGrande from "../../assets/portal/red-whatsapp-30.svg";
@@ -10,11 +12,71 @@ import whatsappGrande from "../../assets/portal/red-whatsapp-30.svg";
 // Las pantallas de acceso no los usan: llevan sus propios logos sobre la foto (AccesoLayout).
 
 // Facebook es la página oficial (Aldahir, 21 nov 2026). TODO: confirmar Instagram y WhatsApp; mientras tanto no enlazan.
-const redes: { nombre: string; iconoGrande: string; enlace?: string }[] = [
-    { nombre: "Facebook", iconoGrande: facebookGrande, enlace: "https://www.facebook.com/BibliotecaSolonArguello" },
-    { nombre: "Instagram", iconoGrande: instagramGrande },
-    { nombre: "WhatsApp", iconoGrande: whatsappGrande },
+const redes: { nombre: string; clase: string; iconoGrande: string; enlace?: string }[] = [
+    { nombre: "Facebook", clase: "facebook", iconoGrande: facebookGrande, enlace: "https://www.facebook.com/BibliotecaSolonArguello" },
+    { nombre: "Instagram", clase: "instagram", iconoGrande: instagramGrande },
+    { nombre: "WhatsApp", clase: "whatsapp", iconoGrande: whatsappGrande },
 ];
+
+// Instituciones que colaboran (solo en el pie)
+function LogosColaboradores() {
+    return (
+        <>
+            <img src={logoTecnm} alt="Tecnológico Nacional de México" className="logo-tecnm" width="61" height="36" />
+            <span className="logo-ittepic"><img src={logoIttepic} alt="Instituto Tecnológico de Tepic" width="36" height="36" /></span>
+        </>
+    );
+}
+
+// Créditos del pie (roles indicados por Aldahir, 30 nov 2026). Para agregar un perfil, pon su dirección en `linkedin`.
+const equipo: { nombre: string; iniciales: string; rol: string; lider?: boolean; linkedin?: string }[] = [
+    { nombre: "Jesús Aldahir Hernández Medina", iniciales: "AH", rol: "Full stack developer", lider: true, linkedin: "https://www.linkedin.com/in/jes%C3%BAs-aldahir-hern%C3%A1ndez-medina-623ab1448/" },
+    { nombre: "Luis Ángel González Fránquez", iniciales: "LG", rol: "Backend developer", linkedin: "https://www.linkedin.com/in/luis-angel-gonz%C3%A1lez-fr%C3%A1nquez-3929083b2/" },
+    { nombre: "Roberto López Águila", iniciales: "RL", rol: "Backend developer" },
+    { nombre: "Stephanie Yamilé Díaz García", iniciales: "SD", rol: "Backend developer" },
+    { nombre: "Valeria Benitez Gonzales", iniciales: "VB", rol: "Backend developer" },
+];
+
+function IconoLinkedin() {
+    return (
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path fill="currentColor" d="M5.3 8.6H1.9V22h3.4V8.6ZM3.6 2.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM22 14.6c0-4-2.1-5.9-5-5.9-2.3 0-3.3 1.3-3.9 2.2V8.6H9.7V22h3.4v-7.5c0-2 .4-3.9 2.8-3.9 2.4 0 2.5 2.2 2.5 4V22H22v-7.4Z" />
+        </svg>
+    );
+}
+
+function Creditos() {
+    return (
+        <section className="pie-creditos" aria-labelledby="pie-creditos-titulo">
+            <div className="pie-creditos__titulo">
+                <h2 id="pie-creditos-titulo">Equipo de desarrollo</h2>
+                <p>En colaboración con el Instituto Tecnológico de Tepic</p>
+            </div>
+            <ul className="pie-creditos__lista">
+                {equipo.map(({ nombre, iniciales, rol, lider, linkedin }) => {
+                    const contenido = (
+                        <>
+                            <span className="pie-creditos__iniciales" aria-hidden="true">{iniciales}</span>
+                            <span className="pie-creditos__textos">
+                                {lider && <span className="pie-creditos__lider">Líder del proyecto</span>}
+                                <span className="pie-creditos__nombre">{nombre}</span>
+                                <span className="pie-creditos__rol">{rol}</span>
+                            </span>
+                            {linkedin && <span className="pie-creditos__linkedin"><IconoLinkedin /></span>}
+                        </>
+                    );
+                    return (
+                        <li key={nombre} className={lider ? "pie-creditos__destacado" : undefined}>
+                            {linkedin
+                                ? <a className="pie-creditos__persona" href={linkedin} target="_blank" rel="noopener noreferrer" aria-label={`LinkedIn de ${nombre} (se abre en otra pestaña)`}>{contenido}</a>
+                                : <span className="pie-creditos__persona">{contenido}</span>}
+                        </li>
+                    );
+                })}
+            </ul>
+        </section>
+    );
+}
 
 export function EncabezadoPortal() {
     return (
@@ -81,6 +143,10 @@ export function PiePortal() {
                         <small>BIBLIOTECA</small>
                         <span className="logo-solon logo-solon--blanco" role="img" aria-label="Biblioteca Solón Argüello" />
                     </div>
+                    <div>
+                        <small>COLABORADORES</small>
+                        <div className="pie-portal__colaboradores"><LogosColaboradores /></div>
+                    </div>
                 </div>
 
                 <div className="pie-portal__columnas">
@@ -97,20 +163,10 @@ export function PiePortal() {
                         </nav>
                     ))}
                     <div>
-                        <h2>Equipo de desarrollo</h2>
-                        <ul>
-                            <li>Díaz García Stephanie Yamilé</li>
-                            <li>López Águila Roberto</li>
-                            <li>González Fránquez Luis Ángel</li>
-                            <li>Hernández Medina Jesús Aldahir</li>
-                            <li>Benitez Gonzales Valeria</li>
-                        </ul>
-                    </div>
-                    <div>
                         <h2>Síguenos</h2>
                         <ul className="redes redes--grandes">
                             {redes.map((red) => (
-                                <li key={red.nombre}>
+                                <li key={red.nombre} className={`red red--${red.clase}`}>
                                     {red.enlace ? (
                                         <a href={red.enlace} target="_blank" rel="noopener noreferrer" aria-label={`${red.nombre} de la biblioteca (se abre en otra pestaña)`}>
                                             <img src={red.iconoGrande} alt="" />
@@ -122,6 +178,8 @@ export function PiePortal() {
                     </div>
                 </div>
             </div>
+
+            <Creditos />
 
             <div className="pie-portal__legal">
                 <p>Gobierno de México · Gobierno de Nayarit · Biblioteca Solón Argüello</p>

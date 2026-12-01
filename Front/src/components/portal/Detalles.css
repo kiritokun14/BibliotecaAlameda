@@ -163,20 +163,23 @@
 }
 .pagina-publica .pie-portal__columnas a:hover { color: #f2e3b8; text-decoration-color: #c9a24a; }
 
-/* Redes en círculos que se elevan */
-.pagina-publica .pie-portal .redes--grandes { gap: 10px; }
-.pagina-publica .pie-portal .redes--grandes li {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid rgba(230, 209, 148, 0.35);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+/* Redes: al pasar el mouse (o con el teclado) el círculo se llena con el color de su red desde el centro, se eleva con un
+   brillo del mismo color y el ícono da un pequeño salto (30 nov 2026, Aldahir) */
+.pagina-publica .pie-portal .redes--grandes { gap: 12px; }
+.pagina-publica .pie-portal .red {
+  position: relative; display: grid; place-items: center; width: 42px; height: 42px; box-sizing: border-box; isolation: isolate;
+  border: 1px solid rgba(230, 209, 148, 0.35); border-radius: 50%; background: rgba(255, 255, 255, 0.06);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease;
 }
-.pagina-publica .pie-portal .redes--grandes li:hover { transform: translateY(-2px); background: rgba(201, 162, 74, 0.22); border-color: #c9a24a; }
-.pagina-publica .pie-portal .redes--grandes img { width: 20px; height: 20px; }
+.pagina-publica .pie-portal .red::before { content: ""; position: absolute; z-index: -1; inset: -1px; border-radius: 50%; background: var(--red-fondo); opacity: 0; transform: scale(0.3); transition: transform 0.3s ease-out, opacity 0.2s ease; }
+.pagina-publica .pie-portal .red--facebook { --red-fondo: #1877f2; --red-brillo: rgba(24, 119, 242, 0.6); }
+.pagina-publica .pie-portal .red--instagram { --red-fondo: radial-gradient(circle at 28% 108%, #fdd078 0%, #fa7e3f 20%, #e1306c 48%, #c13584 75%); --red-brillo: rgba(225, 48, 108, 0.6); }
+.pagina-publica .pie-portal .red--whatsapp { --red-fondo: #25d366; --red-brillo: rgba(37, 211, 102, 0.55); }
+.pagina-publica .pie-portal .red:is(:hover, :focus-within) { transform: translateY(-4px); border-color: transparent; box-shadow: 0 10px 22px var(--red-brillo); }
+.pagina-publica .pie-portal .red:is(:hover, :focus-within)::before { opacity: 1; transform: scale(1); }
+.pagina-publica .pie-portal .redes--grandes img { width: 21px; height: 21px; }
+.pagina-publica .pie-portal .red:is(:hover, :focus-within) img { animation: red-salto 0.45s ease-out; }
+@keyframes red-salto { 0% { transform: scale(1); } 40% { transform: scale(1.28) rotate(-10deg); } 70% { transform: scale(0.94) rotate(5deg); } 100% { transform: scale(1); } }
 /* La red con enlace (Facebook) ocupa todo su círculo para que se pueda tocar en cualquier parte */
 .pagina-publica .pie-portal .redes--grandes li a { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; }
 
@@ -599,8 +602,9 @@
   .pagina-publica :is(.encabezado-portal__logos > *, .encabezado-publico > *, .seccion-inicio::before, .seccion-inicio::after, .portada__etiqueta, .portada__estado-punto::after, .portada::before, .portada::after, .guia-flores) { animation: none; }
   .pagina-publica .noticia-mini__miniatura { transition: none; }
   .pagina-publica .tarjeta-acceso::after { transition: none; }
-  .pagina-publica :is(.tarjeta-acceso, .pie-portal__columnas a, .pie-portal .redes--grandes li) { transition: none; }
-  .pagina-publica .tarjeta-acceso:hover, .pagina-publica .pie-portal .redes--grandes li:hover { transform: none; }
+  .pagina-publica :is(.tarjeta-acceso, .pie-portal__columnas a, .pie-portal .red, .pie-portal .red::before) { transition: none; }
+  .pagina-publica .tarjeta-acceso:hover, .pagina-publica .pie-portal .red:is(:hover, :focus-within) { transform: none; }
+  .pagina-publica .pie-portal .red:is(:hover, :focus-within) img { animation: none; }
   .pagina-publica :is(a, button):is([class*="boton"], [class*="__boton"]), .pagina-publica .navegacion__enlace::after { transition: none; }
   .pagina-publica :is(a, button):is([class*="boton"], [class*="__boton"]):hover { transform: none; }
 }

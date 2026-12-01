@@ -36,13 +36,33 @@ export async function pedirArchivoApi(ruta: string, opciones: RequestInit = {}):
     return respuesta.blob();
 }
 
-async function solicitarApi(ruta: string, opciones: RequestInit): Promise<Response> {
+// Si el servidor responde 401 con un token que ya venció, se renueva la sesión (una vez, aunque fallen varias peticiones
+// a la vez) y la petición se repite. Antes, un token vencido se veía como «vuelve a iniciar sesión».
+let renovacion: { promesa: Promise<string | null>; en: number } | null = null;
+async function tokenRenovado(usado: string): Promise<string | null> {
+    if (!cliente) return null;
+    if (!renovacion || Date.now() - renovacion.en > 30_000) {
+        renovacion = { en: Date.now(), promesa: cliente.then(async (c) => (await c.auth.refreshSession()).data.session?.access_token ?? null).catch(() => null) };
+    }
+    const nuevo = await renovacion.promesa;
+    return nuevo && nuevo !== usado ? nuevo : null;
+}
+
+async function solicitarApi(ruta: string, opciones: RequestInit, repetida = false): Promise<Response> {
     let respuesta: Response;
     try {
         respuesta = await fetch(`/api${ruta}`, { ...opciones, signal: AbortSignal.timeout(20000),
             headers: { 'Content-Type': 'application/json', ...opciones.headers } });
     } catch { throw new ErrorServicio('No pudimos conectar con el servidor. Comprueba que el backend esté encendido.'); }
     if (!respuesta.ok) {
+        const usado = respuesta.status === 401 && !repetida ? new Headers(opciones.headers).get('Authorization') : null;
+        if (usado?.startsWith('Bearer ')) {
+            const nuevo = await tokenRenovado(usado.slice(7));
+            if (nuevo) {
+                const cabeceras = new Headers(opciones.headers); cabeceras.set('Authorization', `Bearer ${nuevo}`);
+                return solicitarApi(ruta, { ...opciones, headers: Object.fromEntries(cabeceras) }, true);
+            }
+        }
         if (respuesta.status === 401 || respuesta.status === 403) invalidarConsultas();
         const datos = await respuesta.json().catch(() => null);
         const mensaje = typeof datos?.detail === 'string' ? datos.detail

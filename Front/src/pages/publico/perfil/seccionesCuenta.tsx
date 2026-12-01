@@ -25,7 +25,7 @@ import progresoCirculo from "../../../assets/perfil/progreso-circulo.svg";
 
 import { GaleriaInsignias } from "../../../components/portal/Insignias";
 import CompartirInsignias from "./CompartirInsignias";
-import { insigniasDe } from "../../../servicios/insignias";
+import { insigniasDelResumen } from "../../../servicios/insignias";
 import { FilaPerfil, ListaPerfil } from "./ListaPerfil";
 import { coincide, diaMes } from "./utilesLista";
 import { EsqueletoDetalle } from "../../../components/portal/Esqueleto";
@@ -222,7 +222,7 @@ export function Progreso({ menor = false, usuario }: { menor?: boolean; usuario:
     const r = datos.resumen;
     const vigente = !!r.credencial?.vigente; // sin credencial vigente, las asistencias nuevas no suman
     const s = siguienteNivel(r.total);
-    const insignias = insigniasDe({ asistencias: r.validas, clubes: r.insignias?.clubes ?? 0, talleres: r.insignias?.talleres ?? 0, credencial: vigente ? 1 : 0, propuestas: r.insignias?.propuestas ?? 0 });
+    const insignias = insigniasDelResumen(r);
     const estadoDe = (desde: number) => (r.total >= desde ? "alcanzado" : s?.desde === desde ? "en-progreso" : "pendiente");
     return (
         <>

@@ -165,6 +165,41 @@ export type RankingSemanal = {
     miSemana?: MiSemanaRanking;
 };
 
-export const consultarRanking = () => pedirApi<RankingSemanal>('/progreso/ranking-semanal');
+// Ranking público: se guarda el último (memoria y pestaña) para pintarlo al instante mientras llega el nuevo.
+// Solo el público; el personal («Tu semana») nunca se guarda.
+const CLAVE_RANKING = 'rankingSemanal';
+const VIGENCIA_RANKING = 60_000;
+let rankingGuardado: { datos: RankingSemanal; en: number } | undefined;
+
+/** El último ranking conocido, si es de esta semana (hora de Tepic). */
+export function rankingEnMemoria(): RankingSemanal | undefined {
+    if (!rankingGuardado) {
+        try {
+            const texto = sessionStorage.getItem(CLAVE_RANKING);
+            if (texto) rankingGuardado = { datos: JSON.parse(texto) as RankingSemanal, en: 0 }; // en: 0, se pinta y se actualiza
+        } catch { /* almacenamiento no disponible */ }
+    }
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mazatlan' });
+    const datos = rankingGuardado?.datos;
+    return datos?.fin && datos.fin >= hoy && Array.isArray(datos.puestos) ? datos : undefined;
+}
+
+export async function consultarRanking(): Promise<RankingSemanal> {
+    const guardado = rankingEnMemoria();
+    if (guardado && rankingGuardado && Date.now() - rankingGuardado.en < VIGENCIA_RANKING) return guardado;
+    const datos = await pedirApi<RankingSemanal>('/progreso/ranking-semanal');
+    rankingGuardado = { datos, en: Date.now() };
+    try { sessionStorage.setItem(CLAVE_RANKING, JSON.stringify(datos)); } catch { /* almacenamiento no disponible */ }
+    return datos;
+}
+
+function olvidarRanking() {
+    rankingGuardado = undefined;
+    try { sessionStorage.removeItem(CLAVE_RANKING); } catch { /* almacenamiento no disponible */ }
+}
 export const consultarMiRanking = () => pedir<RankingSemanal>('/progreso/mio/ranking');
-export const guardarPrivacidadRanking = (oculta: boolean) => pedir<{ oculta: boolean }>('/progreso/mio/ranking', 'PUT', { oculta });
+export async function guardarPrivacidadRanking(oculta: boolean) {
+    const respuesta = await pedir<{ oculta: boolean }>('/progreso/mio/ranking', 'PUT', { oculta });
+    olvidarRanking(); // la lista pública cambió
+    return respuesta;
+}
