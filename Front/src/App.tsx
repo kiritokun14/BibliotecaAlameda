@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 // Solo Inicio y el regreso de inicio de sesión van en el paquete principal; lo demás se descarga al abrirlo.
+import PosicionScroll from "./components/PosicionScroll";
 import { EsqueletoPagina } from "./components/portal/Esqueleto";
 const RetornoAuth = lazy(() => import("./pages/acceso/RetornoAuth"));
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
@@ -182,6 +183,7 @@ const PerfilPropio = lazy(() => import("./pages/publico/perfil/Perfil"));
 function App() {
   return (
     <BrowserRouter>
+      <PosicionScroll />
       <Suspense fallback={<EsqueletoPagina />}>
       <Routes>
         <Route path="/" element={<Inicio />} />

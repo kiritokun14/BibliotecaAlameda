@@ -1,0 +1,83 @@
+/* INICIO · Portada: la foto en arco con las próximas actividades (30 nov 2026, Aldahir: que se vea mejor).
+   Foto más grande con acercamiento lento, doble aro dorado, órbita y destellos, tarjeta con bloque de fecha y avance, y miniaturas
+   para elegir la actividad. Base en Inicio.css; teléfono y tableta en Responsivo.css. */
+@media (min-width: 1025px) { .pagina-publica .portada__composicion--viva { zoom: 0.94; } }
+@media (min-width: 1025px) and (max-height: 720px) { .pagina-publica .portada__composicion--viva { zoom: 0.84; } }
+
+.pagina-publica .portada__composicion--viva .portada__marco { border: 3px solid #e6d194; box-shadow: 0 0 0 8px rgba(230, 209, 148, 0.14), 0 0 60px rgba(230, 209, 148, 0.28); animation: portada-aro 4s ease-in-out infinite alternate; }
+.pagina-publica .portada__composicion--viva .portada__fotos { box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45); }
+/* Sombra verde abajo: da profundidad y separa la tarjeta de la foto */
+.pagina-publica .portada__composicion--viva .portada__fotos::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 59, 51, 0.12), transparent 30%, transparent 48%, rgba(11, 59, 51, 0.72)); }
+/* Cambio de foto: aparece y se acerca despacio mientras se muestra */
+.pagina-publica .portada__composicion--viva .portada__foto { transform: scale(1.02); transition: opacity 0.9s ease, transform 7s ease-out; will-change: opacity, transform; }
+.pagina-publica .portada__composicion--viva .portada__foto--activa { transform: scale(1.13); }
+
+/* Órbita punteada que gira detrás del arco, con un punto dorado */
+.portada__orbita { top: 34px; left: 40px; width: 560px; height: 560px; box-sizing: border-box; border: 2px dashed rgba(230, 209, 148, 0.35); border-radius: 50%; pointer-events: none; animation: portada-gira 60s linear infinite; }
+.portada__orbita::before, .portada__orbita::after { content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #e6d194; box-shadow: 0 0 16px rgba(230, 209, 148, 0.9); }
+.portada__orbita::before { top: 74px; left: 74px; }
+.portada__orbita::after { right: 60px; bottom: 90px; width: 9px; height: 9px; background: #fffdf8; }
+.portada__destello { width: 22px; height: 22px; background: #f2e3b8; pointer-events: none; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: portada-destello 3s ease-in-out infinite; }
+.portada__destello--1 { top: 150px; left: 66px; }
+.portada__destello--2 { top: -8px; left: 250px; width: 16px; height: 16px; animation-delay: -1s; }
+.portada__destello--3 { top: 210px; left: 552px; width: 18px; height: 18px; animation-delay: -2s; }
+
+/* Tarjeta: bloque de fecha, tipo, título y hora; la barra de abajo dice cuánto falta para la siguiente */
+.pagina-publica .portada__tarjeta--evento { flex-direction: row; align-items: flex-start; gap: 14px; width: 366px; min-height: 0; padding: 18px 18px 22px; overflow: hidden; border-radius: 26px; box-shadow: 0 22px 44px rgba(0, 0, 0, 0.36); }
+.pagina-publica .portada__tarjeta--evento::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: linear-gradient(90deg, #9b2247, #c9a24a 55%, #e6d194); }
+.portada__fecha { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; width: 62px; height: 70px; border-radius: 18px; background: linear-gradient(160deg, #1f6b5c, #0b3b33); color: #f2e3b8; font-size: 13px; line-height: 16px; font-weight: 700; }
+.portada__fecha strong { color: #fff; font-size: 27px; line-height: 30px; }
+.portada__tarjeta-textos { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.pagina-publica .portada__tarjeta--evento .portada__tarjeta-titulo { -webkit-line-clamp: 2; font-size: 19px; line-height: 25px; }
+.pagina-publica .portada__tarjeta--evento .portada__tarjeta-dato { justify-content: space-between; gap: 12px; font-weight: 600; }
+.portada__tarjeta-dato b { color: #164f44; border-bottom: 2px solid #c9a24a; font-weight: 700; }
+.portada__avance { position: absolute; inset: auto 0 0; height: 5px; background: linear-gradient(90deg, #164f44, #1f6b5c); transform-origin: left; animation: portada-avance linear both; }
+.portada__avance--pausa { animation-play-state: paused; }
+
+/* Miniaturas */
+.portada__miniaturas { right: -34px; bottom: 34px; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.portada__miniatura { position: relative; width: 58px; height: 58px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.75); border-radius: 50%; background: #0b3b33; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.32); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, box-shadow 0.2s ease; }
+.portada__miniatura img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; opacity: 0.75; transition: opacity 0.2s ease; }
+.portada__miniatura span { position: absolute; right: -7px; bottom: -5px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 3px; box-sizing: border-box; border-radius: 12px; background: #fffdf8; color: #164f44; font-size: 12px; font-weight: 800; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.portada__miniatura:hover { transform: scale(1.1); border-color: #f2e3b8; }
+.portada__miniatura--activa { transform: scale(1.16); border-color: #e6d194; box-shadow: 0 0 0 4px rgba(230, 209, 148, 0.3), 0 10px 22px rgba(0, 0, 0, 0.36); }
+.portada__miniatura--activa img, .portada__miniatura:hover img { opacity: 1; }
+.portada__miniatura--activa span { background: #e6d194; color: #611232; }
+.portada__miniatura:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* En escritorio, más arriba: el globo del asistente tapaba la última miniatura y la esquina de la tarjeta */
+@media (min-width: 1025px) { .pagina-publica .portada__miniaturas { bottom: 104px; } .pagina-publica .portada__tarjeta--evento { translate: 0 -34px; } }
+
+@keyframes portada-aro { from { box-shadow: 0 0 0 6px rgba(230, 209, 148, 0.1), 0 0 40px rgba(230, 209, 148, 0.18); } to { box-shadow: 0 0 0 10px rgba(230, 209, 148, 0.18), 0 0 70px rgba(230, 209, 148, 0.36); } }
+@keyframes portada-gira { to { rotate: 360deg; } }
+@keyframes portada-destello { 0%, 100% { opacity: 0.2; transform: scale(0.6) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@keyframes portada-avance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pagina-publica .portada__composicion--viva .portada__marco, .portada__orbita, .portada__destello { animation: none; }
+  .portada__avance { display: none; }
+  .pagina-publica .portada__composicion--viva .portada__foto { transform: none; transition: opacity 0.2s; }
+}
+
+/* ---------- Actividades: filtro sin resultados ---------- */
+.actividades-vacio { display: flex; flex: 1 0 100%; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 372px; padding: 24px; box-sizing: border-box; border: 2px dashed rgba(230, 209, 148, 0.6); border-radius: 28px; background: radial-gradient(circle at 50% 0%, rgba(230, 209, 148, 0.22), transparent 60%), rgba(255, 255, 255, 0.07); color: #fff; text-align: center; animation: actividades-vacio 0.4s ease-out; }
+.pagina-publica .actividades-vacio .actividades-vacio__marca { display: none; }
+@media (min-width: 1025px) and (max-height: 760px) { .actividades-vacio { min-height: 380px; } }
+.actividades-vacio__icono { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 6px; border-radius: 50%; background: #f6eeda; box-shadow: 0 0 0 7px rgba(230, 209, 148, 0.22); animation: actividades-flota 3s ease-in-out infinite alternate; }
+.actividades-vacio__icono img { width: 32px; height: 32px; }
+.actividades-vacio h3 { margin: 0; font-size: 24px; line-height: 31px; }
+.actividades-vacio p { max-width: 460px; margin: 0; color: rgba(255, 255, 255, 0.9); font-size: 15.5px; line-height: 23px; }
+.actividades-vacio__opciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.actividades-vacio__opciones :is(a, button) { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 1.5px solid rgba(255, 255, 255, 0.7); border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #fff; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; transition: transform 0.2s ease, background-color 0.2s ease; }
+.actividades-vacio__opciones :is(a, button):hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.18); }
+.actividades-vacio__opciones :is(a, button):focus-visible { outline: 3px solid #e6d194; outline-offset: 3px; }
+.actividades-vacio__opciones button span { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: #e6d194; color: #611232; font-size: 13px; }
+.actividades-vacio__opciones .actividades-vacio__todas { border-color: #e6d194; background: #e6d194; color: #161a1d; }
+.actividades-vacio__opciones .actividades-vacio__todas:hover { background: #f2e3b8; }
+.carrusel--sin-flechas .flecha-carrusel { visibility: hidden; }
+@keyframes actividades-vacio { from { opacity: 0; transform: translateY(10px); } }
+@keyframes actividades-flota { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .actividades-vacio, .actividades-vacio__icono { animation: none; } }
+
+/* clip en lugar de hidden: «hidden» se puede desplazar por dentro (al enfocar algo o con un ancla) y el contenido se
+   recorría sobre su fondo, dejando un hueco abajo */
+.pagina-publica :is(.portada, .bloque) { overflow: clip; }

@@ -3,8 +3,10 @@ import { Link } from "react-router";
 import { consultarAgenda } from "../../../servicios/actividades";
 import { INTERVALO_PORTADA, eventosPortada, type EventoPortada } from "./eventosPortada";
 import type { TipoActividad } from "./datos";
+import { fechaCaja } from "../eventos/datosAgenda";
 import { useTramite } from "../credencial/datos";
 import { useEstadoBiblioteca } from "./horarioBiblioteca";
+import "./Portada.css";
 import foto from "../../../assets/inicio/portada-foto.webp";
 import circulo1 from "../../../assets/comun/iconos/encabezado-circulo-1.svg";
 import circulo2 from "../../../assets/comun/iconos/encabezado-circulo-2.svg";
@@ -47,53 +49,64 @@ function useEventosPortada() {
     return eventos;
 }
 
-// Pasa sola de una actividad a otra. Se detiene con el mouse encima o con el foco,
-// y no avanza si la persona pidió reducir animaciones.
+// Pasa sola de una actividad a otra. Se detiene con el mouse encima o con el foco, y no avanza si la persona pidió
+// reducir animaciones. `vuelta` cambia con cada espera nueva: reinicia la barra de avance junto con el reloj.
 function useRotacion(total: number) {
     const [indice, setIndice] = useState(0);
     const [pausa, setPausa] = useState(false);
+    const [vuelta, setVuelta] = useState(0);
     useEffect(() => {
         const reducir = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         if (total < 2 || pausa || reducir) return;
-        const temporizador = window.setInterval(() => setIndice((i) => (i + 1) % total), INTERVALO_PORTADA);
-        return () => window.clearInterval(temporizador);
-    }, [total, pausa]);
-    const pausar = {
-        onMouseEnter: () => setPausa(true), onMouseLeave: () => setPausa(false),
-        onFocus: () => setPausa(true), onBlur: () => setPausa(false),
-    };
-    return { indice: total ? indice % total : 0, pausar };
+        const reloj = window.setTimeout(() => { setIndice((i) => (i + 1) % total); setVuelta((v) => v + 1); }, INTERVALO_PORTADA);
+        return () => window.clearTimeout(reloj);
+    }, [total, pausa, vuelta]);
+    const seguir = () => { setPausa(false); setVuelta((v) => v + 1); };
+    const pausar = { onMouseEnter: () => setPausa(true), onMouseLeave: seguir, onFocus: () => setPausa(true), onBlur: seguir };
+    const ir = (i: number) => { setIndice(i); setVuelta((v) => v + 1); };
+    return { indice: total ? indice % total : 0, pausa, vuelta, pausar, ir };
 }
 
-type Pausar = ReturnType<typeof useRotacion>["pausar"];
-
 // Tarjeta sobre la foto: lleva al detalle de la actividad que se está mostrando
-function TarjetaEvento({ evento, posicion, total, pausar }: { evento?: EventoPortada; posicion: number; total: number; pausar: Pausar }) {
+function TarjetaEvento({ evento, posicion, total, pausa, vuelta }: { evento?: EventoPortada; posicion: number; total: number; pausa: boolean; vuelta: number }) {
     if (!evento) {
         return (
             <Link to="/eventos" className="portada__tarjeta">
-                <span className="chip-dorado">
-                    <img src={iconoCalendario} alt="" />
-                    Agenda
-                </span>
+                <span className="chip-dorado"><img src={iconoCalendario} alt="" />Agenda</span>
                 <span className="portada__tarjeta-titulo">Pronto publicaremos nuevas actividades</span>
                 <span className="portada__tarjeta-dato">Consulta la agenda de la biblioteca</span>
             </Link>
         );
     }
+    const caja = fechaCaja(evento.fecha);
     return (
-        <Link key={evento.id} to={`/eventos/${evento.id}`} className="portada__tarjeta" title={evento.titulo} {...pausar}>
-            <span className="chip-dorado">
-                <img src={iconosTipo[evento.tipo]} alt="" />
-                {evento.tipo}
+        <Link key={evento.id} to={`/eventos/${evento.id}`} className="portada__tarjeta portada__tarjeta--evento" title={evento.titulo}>
+            <span className="portada__fecha" aria-hidden="true"><strong>{caja.dia}</strong>{caja.mes}</span>
+            <span className="portada__tarjeta-textos">
+                <span className="chip-dorado"><img src={iconosTipo[evento.tipo]} alt="" />{evento.tipo}</span>
+                <span className="portada__tarjeta-titulo">{evento.titulo}</span>
+                <span className="portada__tarjeta-dato">{evento.hora ? `${evento.hora} h` : "Consulta el horario"}<b>Ver actividad</b></span>
+                <span className="solo-lectores"> {evento.cuando}{total > 1 ? `, actividad ${posicion + 1} de ${total}` : ""}</span>
             </span>
-            <span className="portada__tarjeta-titulo">{evento.titulo}</span>
-            <span className="portada__tarjeta-dato">
-                <img src={iconoCalendario} alt="" />
-                {evento.cuando}
-            </span>
-            {total > 1 && <span className="solo-lectores"> (actividad {posicion + 1} de {total})</span>}
+            {total > 1 && <span className={`portada__avance${pausa ? " portada__avance--pausa" : ""}`} key={vuelta} aria-hidden="true" style={{ animationDuration: `${INTERVALO_PORTADA}ms` }} />}
         </Link>
+    );
+}
+
+// Miniaturas a la derecha del arco: las próximas actividades; al tocar una, se muestra
+const MAXIMO_MINIATURAS = 5;
+function Miniaturas({ eventos, indice, ir }: { eventos: EventoPortada[]; indice: number; ir: (i: number) => void }) {
+    if (eventos.length < 2) return null;
+    return (
+        <div className="portada__miniaturas" role="group" aria-label="Próximas actividades">
+            {eventos.slice(0, MAXIMO_MINIATURAS).map((e, i) => (
+                <button key={e.id} type="button" className={`portada__miniatura${i === indice ? " portada__miniatura--activa" : ""}`} aria-pressed={i === indice}
+                    aria-label={`Mostrar ${e.titulo}`} title={e.titulo} onClick={() => ir(i)}>
+                    <img src={e.imagen} alt="" loading="lazy" decoding="async" />
+                    <span aria-hidden="true">{fechaCaja(e.fecha).dia}</span>
+                </button>
+            ))}
+        </div>
     );
 }
 
@@ -118,9 +131,9 @@ function EnlaceCredencial() {
 
 // Primera sección verde: quiénes somos y la foto en forma de arco con la actividad que se está mostrando
 function Portada({ sesion = false }: { sesion?: boolean }) {
-    const eventos = useEventosPortada();
+    const eventos = useEventosPortada()?.slice(0, MAXIMO_MINIATURAS);
     const total = eventos?.length ?? 0;
-    const { indice, pausar } = useRotacion(total);
+    const { indice, pausa, vuelta, pausar, ir } = useRotacion(total);
     const evento = eventos?.[indice];
     // Sin actividades se queda la foto de la biblioteca
     const imagen = evento?.imagen ?? foto;
@@ -168,7 +181,8 @@ function Portada({ sesion = false }: { sesion?: boolean }) {
                 </div>
             </div>
 
-            <div className="portada__composicion">
+            <div className="portada__composicion portada__composicion--viva" {...pausar}>
+                <span className="portada__orbita" aria-hidden="true" />
                 <img className="portada__brillo" src={brillo} alt="" />
                 <div className="portada__marco" />
                 {/* Todas las fotos se cargan una vez y quedan apiladas; al cambiar de actividad solo cambia
@@ -180,7 +194,11 @@ function Portada({ sesion = false }: { sesion?: boolean }) {
                     ))}
                 </div>
 
-                {eventos !== undefined && <TarjetaEvento evento={evento} posicion={indice} total={total} pausar={pausar} />}
+                <span className="portada__destello portada__destello--1" aria-hidden="true" />
+                <span className="portada__destello portada__destello--2" aria-hidden="true" />
+                <span className="portada__destello portada__destello--3" aria-hidden="true" />
+                {eventos !== undefined && <TarjetaEvento evento={evento} posicion={indice} total={total} pausa={pausa} vuelta={vuelta} />}
+                {eventos && <Miniaturas eventos={eventos} indice={indice} ir={ir} />}
 
                 <ChipCredencial sesion={sesion} />
                 <span className="portada__insignia">

@@ -277,6 +277,17 @@ Ya está hecho (a pedido de Aldahir, que autorizó hacer este backend):
 **Falta:** ejecutar `Supabase/estadisticas_panel.sql` en Supabase (SQL Editor). Mientras no se ejecute, la pantalla dice «Las estadísticas todavía no están instaladas en la base de datos» con «Reintentar».
 **Nota:** con los datos de prueba, `consultar_estadisticas` la tiene la cuenta de responsable; la de administración no (revisar si Administración total también debe tenerla).
 
+## 12. Ranking semanal: insignias de cada persona — prioridad media (Aldahir, 30 nov 2026)
+
+La ventana «Ver todo» del ranking muestra las insignias que desbloqueó cada persona. Hoy el servidor no las da, así que el
+frontend solo enseña las cuatro que las participaciones de la semana garantizan (1, 3, 6 y 12 asistencias).
+
+- **Rutas:** `GET /progreso/ranking-semanal` y `GET /progreso/mio/ranking` (`Back/recompensas.py` → `privado.ranking_insignias_semana`, `Supabase/ranking_insignias.sql`).
+- **Qué agregar:** en cada elemento de `puestos`, `insignias: string[]` con los ids desbloqueados (acumulados, no solo de la semana): `primer-paso`, `credencial`, `lector-constante`, `club`, `taller`, `explorador`, `comunidad`, `asiduo`. Puede ser `[]`.
+- **Reglas:** las de `Front/src/servicios/insignias.ts` con los mismos conteos de `GET /progreso/mio` (`validas`, `credencial.vigente` e `insignias.clubes|talleres|propuestas` de `insignias_progreso.sql`).
+- **Privacidad:** solo ids, sin fechas ni actividades; las mismas personas que ya salen en el ranking (adultas activas que no se ocultaron).
+- **Frontend:** nada que cambiar; `insigniasDePuesto` usa `insignias` en cuanto llegue.
+
 ## Cómo probar
 
 - **Backend local:** `.\.venv\Scripts\python.exe -m uvicorn Back.main:app --reload` desde la raíz (puerto 8000).

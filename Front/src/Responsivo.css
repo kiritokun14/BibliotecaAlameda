@@ -949,7 +949,8 @@ html body .pagina-publica .menu-cuenta .menu-desplegable__cerrar {
 @media (max-width: 600px) {
   html body .pagina-publica .bloque.ranking { gap: 16px; padding: 22px 16px 18px; }
   html body .pagina-publica .ranking .encabezado-seccion__texto { font-size: 14px; line-height: 20px; }
-  html body .pagina-publica .ranking-podio { gap: 6px; min-height: 0; padding: 18px 8px 0; border-radius: 22px; }
+  html body .pagina-publica .ranking-podio { gap: 6px; min-height: 0; padding: 18px 8px 0; }
+  html body .pagina-publica .ranking-escenario { border-radius: 22px; }
   html body .pagina-publica .ranking-podio__avatar { width: 46px; height: 46px; font-size: 19px; }
   html body .pagina-publica .ranking-podio__lugar--1 .ranking-podio__avatar { width: 60px; height: 60px; font-size: 25px; }
   html body .pagina-publica .ranking-podio__nombre { font-size: 14px; line-height: 19px; }
@@ -966,4 +967,26 @@ html body .pagina-publica .menu-cuenta .menu-desplegable__cerrar {
   html body .pagina-publica .ranking-acciones { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
   html body .pagina-publica .ranking-insignias { justify-content: center; height: 48px; }
   html body .pagina-publica .ranking .nota-ejemplo { text-align: center; }
+}
+
+/* ---------- Inicio: portada viva y filtro de actividades vacío en tableta y teléfono (30 nov 2026) ---------- */
+@media (max-width: 1024px) {
+  html body .pagina-publica .portada__orbita { inset: 6% auto auto 6%; width: 100%; height: auto; aspect-ratio: 1; }
+  html body .pagina-publica .portada__tarjeta--evento { width: min(80%, 340px); padding: 16px 14px 20px; }
+  html body .pagina-publica .portada__miniaturas { right: -4px; bottom: 5%; gap: 8px; }
+  html body .pagina-publica .portada__miniatura { width: 52px; height: 52px; }
+  html body .pagina-publica .seccion-inicio .carrusel.carrusel--sin-flechas { padding-inline: 0; }
+  html body .pagina-publica .actividades-vacio { min-height: 424px; }
+}
+@media (max-width: 600px) {
+  html body .pagina-publica .portada__tarjeta--evento { width: 78%; gap: 10px; border-radius: 22px; }
+  html body .pagina-publica .portada__fecha { width: 50px; height: 58px; border-radius: 14px; font-size: 12px; }
+  html body .pagina-publica .portada__fecha strong { font-size: 21px; line-height: 25px; }
+  html body .pagina-publica .portada__tarjeta--evento .portada__tarjeta-titulo { font-size: 15px; line-height: 20px; }
+  html body .pagina-publica .portada__tarjeta--evento .portada__tarjeta-dato { font-size: 13px; }
+  html body .pagina-publica .portada__miniatura { width: 46px; height: 46px; }
+  html body .pagina-publica .actividades-vacio { min-height: 388px; padding: 20px 14px; border-radius: 22px; }
+  html body .pagina-publica .actividades-vacio h3 { font-size: 20px; line-height: 26px; }
+  html body .pagina-publica .actividades-vacio__opciones { width: 100%; flex-direction: column; }
+  html body .pagina-publica .actividades-vacio__opciones :is(a, button) { justify-content: center; }
 }

@@ -14,6 +14,8 @@ export type EventoPortada = {
     titulo: string;
     cuando: string; // «Sáb 14 nov · 11:00 h»
     imagen: string;
+    fecha: string; // AAAA-MM-DD, para el bloque de fecha de la tarjeta
+    hora: string; // «17:00», o vacío si no tiene
 };
 
 // TODO backend: las actividades todavía no tienen imagen propia (no hay campo en /actividades/publicas).
@@ -69,6 +71,8 @@ export function eventosPortada(actividades: ActividadPublica[], hoy: string, aho
                 titulo: a.nombre,
                 cuando: inicio ? `${fechaTexto(fecha)} · ${inicio} h` : fechaTexto(fecha),
                 imagen: IMAGEN_TIPO[tipo],
+                fecha,
+                hora: inicio,
             };
         }));
 }

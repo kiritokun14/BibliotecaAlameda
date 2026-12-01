@@ -151,7 +151,8 @@ export function disponibilidad(r: Pick<Recompensa, 'estado' | 'existencias'>) {
     return { texto: 'Disponible', tono: 'verde' as const };
 }
 
-export type PuestoRanking = { puesto: number; nombre: string; participaciones: number };
+// insignias: ids de las que ya desbloqueó (opcional: aún no las manda el servidor, PARA_BACKEND.md punto 12)
+export type PuestoRanking = { puesto: number; nombre: string; participaciones: number; insignias?: string[] };
 export type MiSemanaRanking = {
     puesto: number | null;
     fila: number | null;

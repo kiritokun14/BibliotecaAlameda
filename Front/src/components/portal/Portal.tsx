@@ -33,8 +33,8 @@ const equipo: { nombre: string; iniciales: string; rol: string; lider?: boolean;
     { nombre: "Jesús Aldahir Hernández Medina", iniciales: "AH", rol: "Full stack developer", lider: true, linkedin: "https://www.linkedin.com/in/jes%C3%BAs-aldahir-hern%C3%A1ndez-medina-623ab1448/" },
     { nombre: "Luis Ángel González Fránquez", iniciales: "LG", rol: "Backend developer", linkedin: "https://www.linkedin.com/in/luis-angel-gonz%C3%A1lez-fr%C3%A1nquez-3929083b2/" },
     { nombre: "Roberto López Águila", iniciales: "RL", rol: "Backend developer" },
-    { nombre: "Stephanie Yamilé Díaz García", iniciales: "SD", rol: "Backend developer" },
-    { nombre: "Valeria Benitez Gonzales", iniciales: "VB", rol: "Backend developer" },
+    { nombre: "Stephanie Yamilé Díaz García", iniciales: "SD", rol: "Backend developer", linkedin: "https://mx.linkedin.com/in/stephanie-yamil%C3%A9-d%C3%ADaz-garc%C3%ADa-02305b1a4" },
+    { nombre: "Valeria Benitez Gonzales", iniciales: "VB", rol: "Backend developer", linkedin: "https://www.linkedin.com/in/valeria-benitez-5b93512a6/" },
 ];
 
 function IconoLinkedin() {

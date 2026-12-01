@@ -137,8 +137,8 @@ button.espacios-area:hover, .cred-opcion:hover { box-shadow: 0 10px 20px rgba(22
 @keyframes mov-pulso { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes mov-revela { from { opacity: 0; transform: translateY(22px) scale(0.985); } to { opacity: 1; transform: none; } }
 
-/* Desplazamiento suave al saltar dentro de una página (paginación, «Saltar al contenido») */
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* Sin scroll-behavior: smooth global (30 nov): hacía suaves también los regresos al inicio y, al cambiar el contenido, se
+   interrumpían a medio camino. Lo que sí va suave (paginación) lo pide su código. */
 
 /* ---------- Portal: cada página entra con un desvanecido suave (sin mover el bloque: no afecta a lo pegajoso) ---------- */
 .pagina-publica main > * { animation: mov-aparece var(--mov-lento) var(--mov-curva) both; }

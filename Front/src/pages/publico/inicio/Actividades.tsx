@@ -41,6 +41,29 @@ const filtros: { texto: string; tipo: TipoActividad | null; icono: string }[] = 
     { texto: "Agenda cultural", tipo: "Agenda cultural", icono: filtroAgenda },
 ];
 
+// Filtro sin actividades (o agenda vacía): ocupa el mismo alto que las tarjetas, para que el bloque no se encoja,
+// y propone las categorías que sí tienen
+const NOMBRES: Record<TipoActividad, string> = { Taller: "talleres", Actividad: "actividades", "Agenda cultural": "eventos de la agenda cultural" };
+function SinActividades({ tipo, error, actividades, alElegir }: { tipo: TipoActividad | null; error?: string; actividades: Actividad[]; alElegir: (tipo: TipoActividad | null) => void }) {
+    const otras = filtros.filter((f) => f.tipo && f.tipo !== tipo && actividades.some((a) => a.tipo === f.tipo));
+    return (
+        <div className="actividades-vacio" key={tipo ?? "todas"} role="status">
+            {/* Detalles.css da escala y alto al bloque con :has(.tarjeta-actividad); sin tarjetas el bloque cambiaba de tamaño */}
+            <span className="tarjeta-actividad actividades-vacio__marca" aria-hidden="true" />
+            <span className="actividades-vacio__icono" aria-hidden="true"><img src={tipo ? iconosTipo[tipo] : iconoCalendarioEtiqueta} alt="" /></span>
+            <h3>{error ? "No pudimos cargar las actividades" : tipo ? `Por ahora no hay ${NOMBRES[tipo]}` : "Pronto habrá nuevas actividades"}</h3>
+            <p>{error ?? (tipo ? "Estamos preparando las próximas. Mientras, mira lo que sí puedes disfrutar:" : "Consulta el calendario o vuelve en unos días.")}</p>
+            <div className="actividades-vacio__opciones">
+                {otras.map((f) => (
+                    <button key={f.texto} type="button" onClick={() => alElegir(f.tipo)}>{f.texto}<span>{actividades.filter((a) => a.tipo === f.tipo).length}</span></button>
+                ))}
+                {tipo && actividades.length > 0 ? <button type="button" className="actividades-vacio__todas" onClick={() => alElegir(null)}>Ver todas</button>
+                    : <Link to="/eventos/calendario" className="actividades-vacio__todas">Ver el calendario</Link>}
+            </div>
+        </div>
+    );
+}
+
 const hoyTepic = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mazatlan' });
 
 // Solo lo que todavía no termina: cada actividad con su próxima sesión vigente (las terminadas no se muestran)
@@ -98,7 +121,7 @@ function Actividades() {
                     />
                 </div>
 
-                <div className="carrusel">
+                <div className={`carrusel${totalPaginas > 1 && visibles.length ? "" : " carrusel--sin-flechas"}`}>
                     <Flecha lado="anterior" icono={anterior} alPresionar={irAnterior} />
                     <div className="carrusel__pista carrusel__pista--tarjetas" ref={refPista} onScroll={alDesplazar}>
                         {/* Mientras llegan: tarjetas-esqueleto del mismo tamaño, para que la sección no salte */}
@@ -114,6 +137,7 @@ function Actividades() {
                                 </div>
                             </article>
                         ))}
+                        {resultado && !visibles.length && <SinActividades tipo={tipoElegido} error={resultado.error} actividades={actividades} alElegir={setTipoElegido} />}
                         {visibles.map((actividad) => (
                             <article key={actividad.id} className="tarjeta-actividad">
                                 <div className="tarjeta-actividad__imagen">

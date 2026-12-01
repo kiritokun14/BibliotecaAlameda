@@ -28,6 +28,44 @@ function periodo(inicio: string, fin: string) {
 
 const participaciones = (n: number) => `${n} ${n === 1 ? "participación" : "participaciones"}`;
 
+const sinMovimiento = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Cuenta de 0 al total cuando la persona aparece en su escalón (solo lo visual: el texto completo va para lectores de pantalla)
+function Contador({ hasta, activo, espera }: { hasta: number; activo: boolean; espera: number }) {
+    const [valor, setValor] = useState(0);
+    useEffect(() => {
+        if (!activo || sinMovimiento()) return;
+        let cuadro = 0;
+        const inicio = performance.now() + espera;
+        const paso = (ahora: number) => {
+            const avance = Math.min(1, Math.max(0, (ahora - inicio) / 900));
+            setValor(Math.round(hasta * (1 - (1 - avance) ** 3)));
+            if (avance < 1) cuadro = requestAnimationFrame(paso);
+        };
+        cuadro = requestAnimationFrame(paso);
+        return () => cancelAnimationFrame(cuadro);
+    }, [activo, hasta, espera]);
+    const visto = activo && !sinMovimiento() ? valor : hasta;
+    return <><span aria-hidden="true">{participaciones(visto)}</span><span className="solo-lectores">{participaciones(hasta)}</span></>;
+}
+
+// Confeti: una ráfaga al coronar al primer lugar y unas piezas que siguen cayendo despacio (posiciones fijas, sin azar)
+const COLORES = ["#e6d194", "#d9778f", "#fffdf8", "#c9a24a", "#7fc4b0"];
+const RAFAGA = Array.from({ length: 26 }, (_, i) => {
+    const angulo = (i / 26) * Math.PI * 2 + (i % 3) * 0.2;
+    const fuerza = 90 + ((i * 37) % 110);
+    return { x: Math.cos(angulo) * fuerza * 1.35, y: Math.sin(angulo) * fuerza - 50, giro: (i * 97) % 720 - 360, color: COLORES[i % 5], espera: (i % 5) * 25, ancho: 6 + (i % 3) * 2 };
+});
+const LLUVIA = Array.from({ length: 14 }, (_, i) => ({ x: (i * 61) % 100, espera: -((i * 1.3) % 9), dura: 7 + (i % 5), giro: 360 + (i % 4) * 180, color: COLORES[i % 5], ancho: 5 + (i % 3) * 2 }));
+function Confeti() {
+    return (
+        <div className="ranking-confeti" aria-hidden="true">
+            {LLUVIA.map((c, i) => <i key={i} className="ranking-confeti__cae" style={{ left: `${c.x}%`, width: c.ancho, background: c.color, animationDelay: `${c.espera}s`, animationDuration: `${c.dura}s`, "--giro": `${c.giro}deg` } as CSSProperties} />)}
+            {RAFAGA.map((c, i) => <i key={`r${i}`} className="ranking-confeti__salta" style={{ width: c.ancho, background: c.color, "--x": `${c.x}px`, "--y": `${c.y}px`, "--giro": `${c.giro}deg`, "--tarde": `${c.espera}ms` } as CSSProperties} />)}
+        </div>
+    );
+}
+
 const PASOS = [
     { titulo: "Inscríbete", texto: "Elige un taller, un club o un evento de la agenda." },
     { titulo: "Asiste", texto: "El personal registra tu asistencia ese día." },
@@ -46,8 +84,10 @@ function Corona() {
     );
 }
 
-function Podio({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number | null }) {
+function Podio({ puestos, miFila, visto }: { puestos: PuestoRanking[]; miFila: number | null; visto: boolean }) {
     return (
+        <div className="ranking-escenario">
+        <Confeti />
         <ol className="ranking-podio" aria-label="Primeros lugares de la semana">
             {[0, 1, 2].map((i) => {
                 const fila = puestos[i];
@@ -60,12 +100,13 @@ function Podio({ puestos, miFila }: { puestos: PuestoRanking[]; miFila: number |
                         <span className="ranking-podio__avatar" aria-hidden="true">{fila?.nombre.trim().charAt(0).toUpperCase()}</span>
                         <p className="ranking-podio__nombre" title={fila?.nombre}>{fila?.nombre ?? (i === 0 ? "¿Serás tú?" : "Lugar libre")}</p>
                         {mia && <span className="ranking-tu">Tú</span>}
-                        {fila && <p className="ranking-podio__total">{participaciones(fila.participaciones)}</p>}
+                        {fila && <p className="ranking-podio__total"><Contador hasta={fila.participaciones} activo={visto} espera={[1100, 700, 300][i]} /></p>}
                         <span className="ranking-podio__escalon"><span className="solo-lectores">Lugar </span><strong>{fila?.puesto ?? i + 1}</strong></span>
                     </li>
                 );
             })}
         </ol>
+        </div>
     );
 }
 
@@ -209,7 +250,7 @@ export default function Ranking({ sesion }: { sesion: boolean }) {
                 ) : (
                     <div className={`ranking-cuerpo${datos ? "" : " ranking-cuerpo--cargando"}`} aria-busy={!datos}>
                         {!datos && <p className="ranking-cargando" role="status">Cargando ranking…</p>}
-                        <Podio puestos={puestos} miFila={miFila} />
+                        <Podio puestos={puestos} miFila={miFila} visto={visto && !!datos} />
                         <div className="ranking-lateral">
                             {puestos.length > 3 ? <Lista puestos={puestos} miFila={miFila} /> : <ComoSumar />}
                         </div>

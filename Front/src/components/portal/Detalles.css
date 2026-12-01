@@ -3830,7 +3830,7 @@
   /* Espacios: el plano no tiene alto propio (lo da la columna en escritorio); aquí lo da su proporción */
   .pagina-publica .esp-pagina .contacto-lateral { contain: none; }
   .pagina-publica .esp-pagina .contacto-lateral > :is(.perfil-tarjeta, .esp-tarjeta) { overflow: visible; }
-  .pagina-publica .esp-mapa__lienzo { flex: none; height: min(62vw, 560px); }
+  .pagina-publica .esp-mapa__lienzo { flex: none; height: min(84vw, 780px); }
 
   /* Servicios, Catálogo y Club */
   .pagina-publica .servicios-rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -4086,11 +4086,11 @@
 .pagina-publica .esp-corregir__botones { padding-top: 12px; border-top: 1px solid #ece4d0; }
 /* Seguimiento de la solicitud: el lateral (tu espacio) no se estira al alto de la columna principal; sigue al scroll */
 @media (min-width: 1025px) {
-  .pagina-publica .esp-pagina .contacto-columnas--nuevo { align-items: flex-start; }
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo:not(:has(> .esp-mapa)) { align-items: flex-start; }
   /* contain: none: con «contain: size» (regla de Espacios) el lateral medía 0 px, el sticky nunca topaba con el final de la
      columna y la tarjeta se metía bajo el pie; con su alto real se detiene al terminar la columna principal */
-  .pagina-publica .esp-pagina .contacto-columnas--nuevo > .contacto-lateral { align-self: flex-start; position: sticky; top: 96px; height: auto; contain: none; }
-  .pagina-publica .esp-pagina .contacto-columnas--nuevo > .contacto-lateral > * { flex: none; height: auto; }
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo:not(:has(> .esp-mapa)) > .contacto-lateral { align-self: flex-start; position: sticky; top: 96px; height: auto; contain: none; }
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo:not(:has(> .esp-mapa)) > .contacto-lateral > * { flex: none; height: auto; }
 }
 
 /* ---------- Inicio en escritorio: Noticias y Cultura Nayarit del mismo alto que los demás bloques (23 nov) ----------
@@ -4121,4 +4121,18 @@
   .pagina-publica .otras-noticias .noticia-mini__resumen { display: none; }
   .pagina-publica .noticia-cultural__imagen { aspect-ratio: 16 / 9; }
   .pagina-publica .noticia-cultural__contenido > p { -webkit-line-clamp: 3; min-height: 4.5em; }
+}
+
+/* ESPACIOS · mapa grande (30 nov, Aldahir: «se ve muy pequeño»). La regla de arriba (seguimiento) también lo encogía a su
+   mínimo de 300 px; ya no aplica a la página del mapa. Aquí el plano manda: 640 px de alto como mínimo, menos aire alrededor y la
+   columna derecha más angosta. Al elegir un espacio, el resto se apaga igual que antes. */
+@media (min-width: 1025px) {
+  .pagina-publica .esp-pagina:has(.contacto-columnas--nuevo > .esp-mapa) { --alto-vista: min(100vh, 950px); padding-block: 16px; }
+  .pagina-publica .esp-pagina:has(.contacto-columnas--nuevo > .esp-mapa) > .contacto-pila { max-width: 1240px; gap: 12px; }
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo:has(> .esp-mapa) { grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo > .esp-mapa { gap: 8px; padding: 16px 12px 12px; }
+  .pagina-publica .esp-pagina .esp-mapa > :is(.esp-mapa__barra, .esp-leyenda) { padding-inline: 8px; }
+  .pagina-publica .esp-pagina .esp-mapa .esp-mapa__lienzo { min-height: 640px; }
+  /* los botones del espacio elegido van junto a su información (al pie de la columna quedaban fuera de la vista) */
+  .pagina-publica .esp-pagina .contacto-columnas--nuevo:has(> .esp-mapa) .esp-tarjeta .esp-detalle > .perfil-acciones { margin-top: 4px !important; }
 }

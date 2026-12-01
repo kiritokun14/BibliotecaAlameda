@@ -51,6 +51,16 @@ export function insigniasDelResumen(r: { validas: number; credencial: { vigente:
     return insigniasDe({ asistencias: r.validas, clubes: r.insignias?.clubes ?? 0, talleres: r.insignias?.talleres ?? 0, credencial: r.credencial?.vigente ? 1 : 0, propuestas: r.insignias?.propuestas ?? 0 });
 }
 
+// Insignias de una persona del ranking público. Si el servidor manda sus `insignias` (ids), son esas; si no, solo las que
+// sus participaciones verificadas de la semana garantizan (asistió al menos a esas actividades). Nunca se inventan otras:
+// clubes, talleres, credencial y propuestas no se pueden saber sin el servidor (PARA_BACKEND.md, punto 12).
+export function insigniasDePuesto(fila: { participaciones: number; insignias?: string[] }): EstadoInsignia[] {
+    const suyas = fila.insignias
+        ? INSIGNIAS.filter((i) => fila.insignias!.includes(i.id))
+        : INSIGNIAS.filter((i) => i.medida === "asistencias" && fila.participaciones >= i.meta);
+    return suyas.map((i) => ({ ...i, obtenida: true, avance: 100, valor: i.meta }));
+}
+
 // Cuenta clubes y talleres por el nombre de la actividad (mientras el backend no dé el tipo de cada asistencia)
 export function contarPorTipo(actividades: string[]) {
     const n = (palabra: RegExp) => actividades.filter((a) => palabra.test(a.toLowerCase())).length;
