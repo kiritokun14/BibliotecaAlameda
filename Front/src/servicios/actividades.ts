@@ -4,6 +4,7 @@ import { consultarConMemoria, consultasEditor, enMemoria } from './consultas';
 export interface DatosActividadReal {
     nombre: string; tipo: string; descripcion: string; fecha: string; inicio: string; fin: string;
     espacio: string; cupo: string; inscripcion: boolean; publico: string; responsable: string; materiales: string;
+    imagen?: string | null; // clave de la foto elegida (servicios/imagenesActividad.ts); sin ella, la de su tipo
 }
 export interface SesionPublica {
     id: string; fecha: string; inicio: string; fin: string; espacio: string; cupo: number;

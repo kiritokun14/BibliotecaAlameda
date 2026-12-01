@@ -4136,3 +4136,59 @@
   /* los botones del espacio elegido van junto a su información (al pie de la columna quedaban fuera de la vista) */
   .pagina-publica .esp-pagina .contacto-columnas--nuevo:has(> .esp-mapa) .esp-tarjeta .esp-detalle > .perfil-acciones { margin-top: 4px !important; }
 }
+
+/* ======================================================================
+   PROPUESTAS · IMAGEN DE LA ACTIVIDAD (Valeria, 1 dic 2026)
+   Carrusel de fotos reales de la biblioteca en «Propón una actividad» (ElegirImagen.tsx)
+   y la foto elegida en el seguimiento. Opciones como chips: borde verde al pasar el mouse,
+   la elegida con borde dorado fino y brillo suave; pulso corto al elegir.
+   ====================================================================== */
+.pagina-publica .pro-imagen { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pagina-publica .pro-imagen__cabecera { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pagina-publica .pro-imagen__cabecera p { margin: 0; color: #6b675e; font-size: 14px; line-height: 20px; }
+.pagina-publica .pro-imagen__cabecera strong { color: #164f44; }
+.pagina-publica .pro-imagen__controles { display: flex; flex-shrink: 0; gap: 8px; }
+.pagina-publica .pro-imagen__pista {
+  display: flex; gap: 14px; padding: 6px 4px 10px; overflow-x: auto;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.pagina-publica .pro-imagen__pista::-webkit-scrollbar { display: none; }
+.pagina-publica .pro-imagen__opcion {
+  position: relative; display: flex; flex: 0 0 200px; flex-direction: column; gap: 6px; padding: 6px;
+  border: 1px solid #e2ded5; border-radius: 16px; background: #fff; cursor: pointer;
+  scroll-snap-align: start;
+  transition: transform var(--mov-rapido, 0.2s), border-color var(--mov-rapido, 0.2s), box-shadow var(--mov-rapido, 0.2s);
+}
+.pagina-publica .pro-imagen__opcion:hover { transform: translateY(-2px); border-color: #1f6b5c; box-shadow: 0 8px 18px rgba(22, 79, 68, 0.12); }
+.pagina-publica .pro-imagen__opcion input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.pagina-publica .pro-imagen__opcion img {
+  display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 11px;
+  transition: transform 0.3s;
+}
+.pagina-publica .pro-imagen__opcion:hover img { transform: scale(1.03); }
+.pagina-publica .pro-imagen__opcion span { padding: 0 4px 2px; color: #3f3b34; font-size: 13px; font-weight: 600; line-height: 17px; }
+.pagina-publica .pro-imagen__opcion--activa {
+  border: 2px solid #e6d194; padding: 5px; background: #fffdf6;
+  box-shadow: 0 0 0 4px rgba(230, 209, 148, 0.3), 0 8px 18px rgba(201, 162, 74, 0.18);
+  animation: pro-imagen-pulso 0.25s ease-out;
+}
+.pagina-publica .pro-imagen__opcion--activa:hover { border-color: #e6d194; }
+.pagina-publica .pro-imagen__opcion--activa span { color: #164f44; }
+.pagina-publica .pro-imagen__opcion:has(input:focus-visible) { outline: 3px solid #c9a24a; outline-offset: 2px; }
+.pagina-publica .pro-imagen__quitar {
+  align-self: flex-start; padding: 0; border: 0; background: none; color: #9b2247; font: inherit; font-size: 13px; font-weight: 600;
+  text-decoration: underline; text-decoration-color: rgba(155, 34, 71, 0.35); text-underline-offset: 3px; cursor: pointer;
+}
+.pagina-publica .pro-imagen__quitar:hover { text-decoration-color: #9b2247; }
+.pagina-publica .pro-imagen__elegida { margin: 12px 0 0; }
+.pagina-publica .pro-imagen__elegida img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border: 2px solid #e6d194; border-radius: 14px; }
+.pagina-publica .pro-imagen__elegida figcaption { margin-top: 6px; color: #6b675e; font-size: 12px; }
+@keyframes pro-imagen-pulso { from { transform: scale(0.96); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .pagina-publica .pro-imagen__opcion, .pagina-publica .pro-imagen__opcion img { transition: none; animation: none; }
+}
+@media (max-width: 600px) {
+  .pagina-publica .pro-imagen__cabecera { flex-direction: column; align-items: stretch; }
+  .pagina-publica .pro-imagen__controles { display: none; } /* en teléfono la pista se desliza con el dedo */
+  .pagina-publica .pro-imagen__opcion { flex-basis: 70%; }
+}

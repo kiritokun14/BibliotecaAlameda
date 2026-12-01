@@ -4,12 +4,14 @@ import { adaptarPropuesta, leerDescripcionPropuesta } from "../../../servicios/p
 import type { Etapa } from "../credencial/datos";
 import type { PasoRuta } from "../credencial/piezas";
 import { esDiaHabil, HORARIO } from "../espacios/datosSesion";
+import { imagenPorClave } from "../../../servicios/imagenesActividad";
 
 export type TipoPropuesta = "evento" | "club";
 export type DatosPropuesta = {
     tipo: TipoPropuesta; titulo: string; descripcion: string; publico: string; participantes: string;
     fecha: string; horaInicio: string; horaFin: string; espacio: string; material: string;
     responsable: string; telefono: string; acepta: boolean; abiertaAlPublico: boolean; sinFinesDeLucro: boolean;
+    imagen: string; // clave de la foto elegida en el carrusel (servicios/imagenesActividad.ts); "" = la de su tipo
 };
 export type ErroresPropuesta = Partial<Record<keyof DatosPropuesta, string>>;
 
@@ -18,7 +20,7 @@ export const publicos = ["Infancias", "Jóvenes", "Personas adultas", "Familias"
 
 export function propuestaVacia(responsable = "", telefono = ""): DatosPropuesta {
     return { tipo: "evento", titulo: "", descripcion: "", publico: "", participantes: "", fecha: "", horaInicio: "", horaFin: "",
-        espacio: "", material: "", responsable, telefono, acepta: false, abiertaAlPublico: false, sinFinesDeLucro: false };
+        espacio: "", material: "", responsable, telefono, acepta: false, abiertaAlPublico: false, sinFinesDeLucro: false, imagen: "" };
 }
 
 // Descansos federales de fecha fija o calculable.
@@ -75,6 +77,7 @@ export function propuestaDesdeSolicitud(s: SolicitudAtencion): DatosPropuesta {
         material,
         responsable: dato("Persona responsable"), telefono: dato("Teléfono de contacto").replace(/\D/g, ""),
         acepta: true, abiertaAlPublico: true, sinFinesDeLucro: true,
+        imagen: imagenPorClave(dato("Imagen elegida"))?.clave ?? "",
     };
 }
 

@@ -1,4 +1,5 @@
 import type { DatosPropuesta } from '../pages/publico/proponer/datos';
+import { imagenPorClave } from './imagenesActividad';
 import { enviarPropuesta, type DatosPropuesta as EntradaServidor, type SolicitudAtencion } from './tramites';
 
 export function leerDescripcionPropuesta(descripcion: string | null | undefined) {
@@ -20,7 +21,7 @@ export function fechaHoyTepic(fecha = new Date()) {
 export function adaptarPropuesta(datos: DatosPropuesta): EntradaServidor {
     return {
         tituloPropuesta: datos.titulo.trim(),
-        descripcion: `${datos.descripcion.trim()}\n\nDatos de la propuesta:\nParticipantes estimados: ${datos.participantes}\nFecha propuesta: ${datos.fecha || 'Por acordar'}\nMaterial solicitado: ${datos.material.trim() || 'No especificado'}\nPersona responsable: ${datos.responsable.trim()}\nTeléfono de contacto: ${datos.telefono.trim()}`,
+        descripcion: `${datos.descripcion.trim()}\n\nDatos de la propuesta:\nParticipantes estimados: ${datos.participantes}\nFecha propuesta: ${datos.fecha || 'Por acordar'}\nMaterial solicitado: ${datos.material.trim() || 'No especificado'}\nPersona responsable: ${datos.responsable.trim()}\nTeléfono de contacto: ${datos.telefono.trim()}${imagenPorClave(datos.imagen) ? `\nImagen elegida: ${datos.imagen}` : ''}`,
         tipoPropuesta: datos.tipo === 'club' ? 'Club' : 'Evento', publicoDirigido: datos.publico,
         necesidadEspacio: datos.espacio || 'Por acordar con la biblioteca',
         frecuenciaReunion: datos.tipo === 'club' ? 'Regularidad por acordar con la biblioteca' : 'Única',

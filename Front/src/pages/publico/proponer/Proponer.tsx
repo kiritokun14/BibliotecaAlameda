@@ -15,6 +15,7 @@ import { AyudaTramite, Chip, PasosTramite, RutaCredencial } from "../credencial/
 import type { RegresoPropuesta } from "../espacios/flujoPropuesta";
 import { HORARIO } from "../espacios/datosSesion";
 import PedirSesion from "../sesion/PedirSesion";
+import ElegirImagen, { FotoElegida } from "./ElegirImagen";
 import {
     cancelarPropuestaSimulada, estadoDePropuesta, etapasPropuesta, propuestaPublicada, textoPublicada, guardarPropuestaSimulada, pasosPropuesta, pasosRutaPropuesta,
     propuestaDesdeSolicitud, propuestaSimulada, propuestaVacia, publicos, puedeCancelar, puedeEditar, rutasPropuesta,
@@ -190,6 +191,11 @@ function Formulario({ inicial, anterior }: { inicial: DatosPropuesta; anterior?:
                 </fieldset>
 
                 <fieldset className="cred-grupo" disabled={guardando}>
+                    <legend id="pro-imagen-titulo" className="cred-grupo__titulo">Imagen de tu actividad <span className="pro-opcional">(opcional)</span></legend>
+                    <ElegirImagen valor={datos.imagen} alCambiar={(clave) => cambiar("imagen", clave)} deshabilitado={guardando} />
+                </fieldset>
+
+                <fieldset className="cred-grupo" disabled={guardando}>
                     <legend className="cred-grupo__titulo">Cuándo y dónde <span className="pro-opcional">(opcional; el personal lo confirma)</span></legend>
                     <div className="perfil-fila esp-fila-tres">
                         <Campo id="pro-fecha" etiqueta="Fecha" tipo="date" obligatorio={false} valor={datos.fecha} alCambiar={(v) => cambiar("fecha", v)}
@@ -348,6 +354,7 @@ export function DetallePropuesta() {
                                         <div><dt>Horario</dt><dd>{s.horarioSolicitado || "Por acordar"}</dd></div>
                                     </dl>
                                     {s.descripcion && <p className="pro-resumen__texto">{s.descripcion.split("\n\nDatos de la propuesta:")[0]}</p>}
+                                    <FotoElegida descripcion={s.descripcion} />
                                 </TarjetaPerfil>
                                 <AyudaTramite compacta texto="El personal te orienta con tu propuesta." />
                             </div>

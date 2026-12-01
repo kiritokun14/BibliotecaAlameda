@@ -7,6 +7,7 @@ import { ahoraTepic, sesionVigente, type Ahora } from "../../../servicios/vigenc
 import fotoTaller from "../../../assets/comun/fotos/actividad-taller.webp";
 import fotoCultural from "../../../assets/comun/fotos/actividad-evento.webp";
 import fotoActividad from "../../../assets/comun/fotos/actividad-club.webp";
+import { fotoDeActividad, imagenPorClave } from "../../../servicios/imagenesActividad";
 
 export type EventoPortada = {
     id: string;
@@ -16,6 +17,7 @@ export type EventoPortada = {
     imagen: string;
     fecha: string; // AAAA-MM-DD, para el bloque de fecha de la tarjeta
     hora: string; // «17:00», o vacío si no tiene
+    elegida?: boolean; // la foto la eligió quien propuso la actividad: no se cambia al repartir
 };
 
 // TODO backend: las actividades todavía no tienen imagen propia (no hay campo en /actividades/publicas).
@@ -40,9 +42,11 @@ const FOTOS = [fotoTaller, fotoActividad, fotoCultural];
 
 // Cada evento usa la foto de su tipo, salvo que sea la misma del evento anterior (o, para el último, la del primero,
 // porque la portada vuelve a empezar): entonces toma otra, para que la foto cambie siempre junto con la tarjeta.
+// La foto elegida en la propuesta (elegida) se respeta siempre.
 export function repartirImagenes(eventos: EventoPortada[]): EventoPortada[] {
     const usadas: string[] = [];
     return eventos.map((evento, i) => {
+        if (evento.elegida) { usadas.push(evento.imagen); return evento; }
         const evitar = [usadas[i - 1], i === eventos.length - 1 && i > 1 ? usadas[0] : undefined];
         const opciones = [evento.imagen, ...FOTOS];
         const imagen = opciones.find((f) => !evitar.includes(f)) ?? evento.imagen;
@@ -70,9 +74,10 @@ export function eventosPortada(actividades: ActividadPublica[], hoy: string, aho
                 tipo,
                 titulo: a.nombre,
                 cuando: inicio ? `${fechaTexto(fecha)} · ${inicio} h` : fechaTexto(fecha),
-                imagen: IMAGEN_TIPO[tipo],
                 fecha,
                 hora: inicio,
+                imagen: fotoDeActividad(a.imagen, IMAGEN_TIPO[tipo]),
+                ...(imagenPorClave(a.imagen) ? { elegida: true } : {}),
             };
         }));
 }

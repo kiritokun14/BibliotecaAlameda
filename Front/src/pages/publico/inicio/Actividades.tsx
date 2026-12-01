@@ -9,6 +9,7 @@ import { consultarAgenda, type ActividadPublica } from "../../../servicios/activ
 import { Bloque as BloqueEsqueleto } from "../../../components/portal/Esqueleto";
 import { mensajeError } from "../../../servicios/api";
 import { IMAGEN_TIPO } from "./eventosPortada";
+import { fotoDeActividad } from "../../../servicios/imagenesActividad";
 import { sesionVigente } from "../../../servicios/vigenciaActividades";
 import circulo1 from "../../../assets/comun/iconos/bloque-circulo-1.svg";
 import circulo2 from "../../../assets/comun/iconos/bloque-circulo-2.svg";
@@ -73,7 +74,7 @@ function aActividades(lista: ActividadPublica[]): Actividad[] {
         if (!sesion) return [];
         const tipo: TipoActividad = a.tipo === 'Taller' ? 'Taller' : ['Presentación', 'Exposición'].includes(a.tipo) ? 'Agenda cultural' : 'Actividad';
         return [{ id: a.folio, titulo: a.nombre, tipo, fecha: sesion.fecha,
-            horario: `${sesion.inicio} a ${sesion.fin} h`, publico: a.publico, imagen: IMAGEN_TIPO[tipo] }];
+            horario: `${sesion.inicio} a ${sesion.fin} h`, publico: a.publico, imagen: fotoDeActividad(a.imagen, IMAGEN_TIPO[tipo]) }];
     });
 }
 
