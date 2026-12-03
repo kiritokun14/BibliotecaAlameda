@@ -75,7 +75,8 @@ export default function Resumen() {
     const vePrestamos = !veActividades && !veCambios && !veContenidos && !veServicios && (veSolicitudes || veCotejo);
     const prestamos = usePrestamos(vePrestamos, veSolicitudes, veCotejo);
     const cifrasP = cifrasPrestamos(prestamos);
-    const pendientes = veServicios || vePrestamos ? [] : ordenarPorVencimiento(pendientesDeLaCuenta(todosLosPendientes, acceso));
+    const pendientes = veServicios || vePrestamos || veContenidos ? [] : ordenarPorVencimiento(pendientesDeLaCuenta(todosLosPendientes, acceso));
+    const totalEditor = editor.resumen ? editor.resumen.borrador + editor.resumen.con_observaciones : null;
     const porPlazo = contarPorPlazo(pendientes);
     const actividades = veActividades ? actividadesHoy : [];
     const momentos = momentosDelDia(actividades.map((a) => a.hora), minutosAhora());
@@ -113,7 +114,9 @@ export default function Resumen() {
                     <div className="pz-saludo__textos">
                         <p className="pz-saludo__fecha">{fechaDeHoy()}</p>
                         <h2>{saludo(new Date().getHours())}</h2>
-                        <p>{veServicios ? textoServicios(servicios) : vePrestamos ? textoPrestamos(prestamos) : textoDelDia(pendientes.length, porPlazo.hoy)}</p>
+                        <p>{veServicios ? textoServicios(servicios) : vePrestamos ? textoPrestamos(prestamos)
+                            : veContenidos ? "Aquí puedes retomar tus borradores y corregir los contenidos devueltos."
+                            : textoDelDia(pendientes.length, porPlazo.hoy)}</p>
                     </div>
                     <div className="pz-saludo__cifras" role="group" aria-label="Tu día en cifras">
                         {veServicios ? <>
@@ -122,6 +125,9 @@ export default function Resumen() {
                         </> : vePrestamos ? <>
                             <Cifra icono="lista" valor={prestamos.credenciales.estado === "cargando" ? "…" : cifrasP.total} texto="por atender" alPresionar={() => ir(area.current)} />
                             <Cifra icono="alerta" valor={prestamos.credenciales.estado === "cargando" ? "…" : cifrasP.urgentes} texto="requieren acción" tono="vino" alPresionar={() => ir(area.current)} />
+                        </> : veContenidos ? <>
+                            <Cifra icono="lista" valor={totalEditor ?? (editor.error ? "—" : "…")} texto="por atender" alPresionar={() => ir(area.current)} />
+                            <Cifra icono="alerta" valor={editor.resumen?.con_observaciones ?? (editor.error ? "—" : "…")} texto="con observaciones" tono="vino" alPresionar={() => ir(area.current)} />
                         </> : <>
                         <Cifra icono="lista" valor={pendientes.length} texto="por atender" alPresionar={() => verPendientes(null)} />
                         <Cifra icono="alerta" valor={porPlazo.hoy} texto="vencen hoy" tono="vino" alPresionar={() => verPendientes("hoy")} />
@@ -147,7 +153,7 @@ export default function Resumen() {
                 <div className="pz-columnas" ref={area}>
                     {veContenidos ? (
                         <div className="pz-columna-doble">
-                            <ListaPendientes pendientes={pendientes} plazo={plazo} alCambiarPlazo={setPlazo} />
+                            <ListaPendientesEditor key={identidad?.correo} />
                             <TarjetaRecientes editor={editor} />
                         </div>
                     ) : veServicios ? <ListaServicios datos={servicios} />
@@ -333,8 +339,9 @@ const ESTADO_EDITOR: Record<string, { texto: string; tono: "gris" | "dorado" | "
     publicado: { texto: "Publicado", tono: "verde" }, aprobado: { texto: "Aprobado", tono: "verde" }, rechazado: { texto: "Rechazado", tono: "guinda" },
     retirado: { texto: "Retirado", tono: "gris" }, archivado: { texto: "Archivado", tono: "gris" },
 };
-const TIPO_EDITOR: Record<string, { texto: string; icono: "contenido" | "fuentes" | "info" | "evidencias" | "lista" }> = {
+const TIPO_EDITOR: Record<string, { texto: string; icono: "contenido" | "fuentes" | "info" | "evidencias" | "lista" | "calendario" | "revision" }> = {
     noticia: { texto: "Noticia", icono: "contenido" }, resena: { texto: "Reseña", icono: "fuentes" }, acerca: { texto: "Acerca de", icono: "info" }, memoria: { texto: "Memoria pública", icono: "evidencias" },
+    servicio: { texto: "Servicio", icono: "lista" }, programa: { texto: "Programa", icono: "calendario" }, recurso: { texto: "Recurso", icono: "revision" },
 };
 const rutaContenido = (c: FilaContenidoApi) =>
     c.estado === "con_observaciones" ? `/admin/contenidos/editor/${c.folio}/corregir` : c.estado === "borrador" ? `/admin/contenidos/editor/${c.folio}/editar` : `/admin/contenidos/editor/${c.folio}/ver`;
@@ -354,35 +361,81 @@ function useContenidosEditor(activo: boolean): DatosEditor {
     return d;
 }
 
-// Lo más reciente del Editor, ancho, bajo sus pendientes: cada contenido con su estado y su acción
-function TarjetaRecientes({ editor }: { editor: DatosEditor }) {
-    const accion = (c: FilaContenidoApi) => (c.estado === "con_observaciones" ? "Corregir" : c.estado === "borrador" ? "Editar" : "Ver");
+async function listarPendientesEditor(estado: "borrador" | "con_observaciones") {
+    const limite = 50;
+    const filas: FilaContenidoApi[] = [];
+    for (let desplazamiento = 0; desplazamiento <= 100000; desplazamiento += limite) {
+        const pagina = await listarContenidos({ estado, limite, desplazamiento });
+        filas.push(...pagina.contenidos);
+        if (pagina.contenidos.length < limite || desplazamiento + limite >= pagina.total) break;
+    }
+    return filas;
+}
+
+function ListaPendientesEditor() {
+    const [carga, setCarga] = useState<{ filas?: FilaContenidoApi[]; error?: string }>();
+    useEffect(() => {
+        let vigente = true;
+        Promise.all([listarPendientesEditor("con_observaciones"), listarPendientesEditor("borrador")])
+            .then((grupos) => { if (vigente) setCarga({ filas: grupos.flat() }); })
+            .catch((error) => { if (vigente) setCarga({ error: mensajeError(error) }); });
+        return () => { vigente = false; };
+    }, []);
     return (
-        <section className="pz-tarjeta pz-recientes-tarjeta" aria-labelledby="rs-recientes">
-            <Cabecera icono="reloj" id="rs-recientes" titulo="Lo más reciente" texto="Tus últimos contenidos, del más nuevo al más antiguo"
-                accion={<Enlace ruta="/admin/contenidos/editor" className="pz-boton pz-boton--contorno pz-boton--chico">Ver todos</Enlace>} />
-            {editor.error ? <p className="pz-acciones__nota">No se pudieron cargar: {editor.error}</p>
-                : !editor.recientes ? <p className="pz-acciones__nota">Cargando…</p>
-                    : editor.recientes.length === 0 ? <p className="pz-acciones__nota">Aún no has redactado nada. Empieza con Nuevo contenido.</p> : (
-                        <div className="pz-grupos" tabIndex={0} role="region" aria-label="Lo más reciente">
+        <section className="pz-tarjeta pz-pendientes" id="pendientes" aria-labelledby="rs-pendientes-editor">
+            <Cabecera icono="lista" id="rs-pendientes-editor" titulo="Pendientes por atender" texto="Tus contenidos con observaciones y tus borradores" />
+            {carga?.error ? <p className="pz-acciones__nota" role="alert">No se pudieron cargar tus pendientes. {carga.error}</p>
+                : !carga?.filas ? <p className="pz-acciones__nota" role="status">Cargando…</p>
+                    : carga.filas.length === 0 ? (
+                        <div className="pz-vacio">
+                            <span className="pz-vacio__insignia" aria-hidden="true"><Icono nombre="check" /></span>
+                            <p className="pz-vacio__titulo">Estás al día</p>
+                        </div>
+                    ) : (
+                        <div className="pz-grupos" tabIndex={0} role="region" aria-label="Lista de pendientes">
                             <ul className="pz-filas">
-                                {editor.recientes.map((c) => (
-                                    <li key={c.folio}>
-                                        <article className="pz-fila">
-                                            <span className="pz-fila__icono" aria-hidden="true"><Icono nombre={TIPO_EDITOR[c.tipo]?.icono ?? "contenido"} /></span>
-                                            <div className="pz-fila__textos">
-                                                <h4 className="pz-fila__titulo">{c.titulo || "Sin título"}</h4>
-                                                <p className="pz-fila__detalle"><span className="pz-fila__folio">{c.folio}</span><span>{TIPO_EDITOR[c.tipo]?.texto ?? c.tipo}</span><span>Actualizado el {fechaCorta.format(new Date(c.actualizadoEn))}</span></p>
-                                            </div>
-                                            <Chip tono={ESTADO_EDITOR[c.estado]?.tono ?? "gris"}>{ESTADO_EDITOR[c.estado]?.texto ?? c.estado}</Chip>
-                                            <Link to={rutaContenido(c)} className={`pz-boton pz-boton--chico${accion(c) === "Ver" ? " pz-boton--contorno" : ""}`}>{accion(c)}<span className="solo-lectores"> {c.titulo}</span></Link>
-                                        </article>
-                                    </li>
-                                ))}
+                                {carga.filas.map((c) => <FilaEditor key={c.folio} contenido={c} />)}
                             </ul>
                         </div>
                     )}
         </section>
+    );
+}
+
+// Lo más reciente del Editor, ancho, bajo sus pendientes: cada contenido con su estado y su acción
+function TarjetaRecientes({ editor }: { editor: DatosEditor }) {
+    const recientes = editor.recientes?.filter((c) => c.estado !== "con_observaciones" && c.estado !== "borrador");
+    return (
+        <section className="pz-tarjeta pz-recientes-tarjeta" aria-labelledby="rs-recientes">
+            <Cabecera icono="reloj" id="rs-recientes" titulo="Otros contenidos recientes"
+                accion={<Enlace ruta="/admin/contenidos/editor" className="pz-boton pz-boton--contorno pz-boton--chico">Ver todos</Enlace>} />
+            {editor.error ? <p className="pz-acciones__nota">No se pudieron cargar: {editor.error}</p>
+                : !recientes ? <p className="pz-acciones__nota">Cargando…</p>
+                    : recientes.length === 0 ? <p className="pz-acciones__nota">No hay otros contenidos recientes.</p> : (
+                        <div className="pz-grupos" tabIndex={0} role="region" aria-label="Lo más reciente">
+                            <ul className="pz-filas">
+                                {recientes.map((c) => <FilaEditor key={c.folio} contenido={c} />)}
+                            </ul>
+                        </div>
+                    )}
+        </section>
+    );
+}
+
+function FilaEditor({ contenido: c }: { contenido: FilaContenidoApi }) {
+    const accion = c.estado === "con_observaciones" ? "Corregir" : c.estado === "borrador" ? "Editar" : "Ver";
+    return (
+        <li>
+            <article className="pz-fila">
+                <span className="pz-fila__icono" aria-hidden="true"><Icono nombre={TIPO_EDITOR[c.tipo]?.icono ?? "contenido"} /></span>
+                <div className="pz-fila__textos">
+                    <h4 className="pz-fila__titulo">{c.titulo || "Sin título"}</h4>
+                    <p className="pz-fila__detalle"><span className="pz-fila__folio">{c.folio}</span><span>{TIPO_EDITOR[c.tipo]?.texto ?? c.tipo}</span><span>Actualizado el {fechaCorta.format(new Date(c.actualizadoEn))}</span></p>
+                </div>
+                <Chip tono={ESTADO_EDITOR[c.estado]?.tono ?? "gris"}>{ESTADO_EDITOR[c.estado]?.texto ?? c.estado}</Chip>
+                <Link to={rutaContenido(c)} className={`pz-boton pz-boton--chico${accion === "Ver" ? " pz-boton--contorno" : ""}`}>{accion}<span className="solo-lectores"> {c.titulo}</span></Link>
+            </article>
+        </li>
     );
 }
 
