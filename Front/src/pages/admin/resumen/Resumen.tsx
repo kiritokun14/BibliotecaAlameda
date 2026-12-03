@@ -36,6 +36,8 @@ import { ListaServicios, TarjetaServicios } from "./servicios";
 import { cifrasServicios, estadoAccesoServicios, sinDatosServicios, textoServicios, useServicios } from "./datosServicios";
 import { ListaPrestamos, TarjetaPrestamos } from "./prestamos";
 import { cifrasPrestamos, estadoAccesoPrestamos, textoPrestamos, usePrestamos } from "./datosPrestamos";
+import { ListaAdministracion, TarjetaAdministracion } from "./administracion";
+import { RUTAS_ADMIN, cargandoAdministracion, cifrasAdministracion, estadoAccesoAdministracion, sinDatosAdministracion, textoAdministracion, useAdministracion } from "./datosAdministracion";
 
 const TEMA = "paleta"; // paleta institucional (21 nov 2026), por ahora solo en el Resumen
 
@@ -58,8 +60,17 @@ export default function Resumen() {
     const accesos = accesosDeLaCuenta(acceso);
     // Las actividades de hoy solo para quien trabaja con actividades; quien administra ve el estado del sistema
     const veActividades = vistaEnlace("/admin/actividades/calendario", acceso) === "enlace";
-    // El resumen administrativo conserva prioridad sobre los resúmenes de otros permisos.
-    const veCambios = !veActividades && vistaEnlace("/admin/administracion/cuentas", acceso) === "enlace";
+    // Quien administra (sin Actividades) ve lo real de cada área que puede abrir: contenidos por autorizar, avisos, mensajes,
+    // credenciales y cuentas (2 dic 2026; antes, pendientes de ejemplo). Tiene prioridad sobre los resúmenes de otros permisos.
+    const veCambios = !veActividades && vistaEnlace(RUTAS_ADMIN.cuentas, acceso) === "enlace";
+    const puede = (ruta: string) => vistaEnlace(ruta, acceso) === "enlace";
+    const administracion = useAdministracion(veCambios, {
+        contenidos: puede(RUTAS_ADMIN.contenidos), avisos: puede(RUTAS_ADMIN.avisos), contactos: puede(RUTAS_ADMIN.contactos),
+        credenciales: puede(RUTAS_ADMIN.credenciales), cuentas: puede(RUTAS_ADMIN.cuentas),
+    });
+    const cifrasA = cifrasAdministracion(administracion);
+    const sinDatosA = sinDatosAdministracion(administracion);
+    const cargandoA = cargandoAdministracion(administracion) && cifrasA.total === 0;
     // Quien redacta (Editor) ve sus contenidos: cifras reales de /contenidos/editor/resumen
     const veContenidos = !veActividades && !veCambios && vistaEnlace("/admin/contenidos/editor", acceso) === "enlace";
     const editor = useContenidosEditor(veContenidos);
@@ -75,7 +86,7 @@ export default function Resumen() {
     const vePrestamos = !veActividades && !veCambios && !veContenidos && !veServicios && (veSolicitudes || veCotejo);
     const prestamos = usePrestamos(vePrestamos, veSolicitudes, veCotejo);
     const cifrasP = cifrasPrestamos(prestamos);
-    const pendientes = veServicios || vePrestamos || veContenidos ? [] : ordenarPorVencimiento(pendientesDeLaCuenta(todosLosPendientes, acceso));
+    const pendientes = veServicios || vePrestamos || veContenidos || veCambios ? [] : ordenarPorVencimiento(pendientesDeLaCuenta(todosLosPendientes, acceso));
     const totalEditor = editor.resumen ? editor.resumen.borrador + editor.resumen.con_observaciones : null;
     const porPlazo = contarPorPlazo(pendientes);
     const actividades = veActividades ? actividadesHoy : [];
@@ -114,12 +125,16 @@ export default function Resumen() {
                     <div className="pz-saludo__textos">
                         <p className="pz-saludo__fecha">{fechaDeHoy()}</p>
                         <h2>{saludo(new Date().getHours())}</h2>
-                        <p>{veServicios ? textoServicios(servicios) : vePrestamos ? textoPrestamos(prestamos)
+                        <p>{veCambios ? textoAdministracion(administracion) : veServicios ? textoServicios(servicios) : vePrestamos ? textoPrestamos(prestamos)
                             : veContenidos ? "Aquí puedes retomar tus borradores y corregir los contenidos devueltos."
                             : textoDelDia(pendientes.length, porPlazo.hoy)}</p>
                     </div>
                     <div className="pz-saludo__cifras" role="group" aria-label="Tu día en cifras">
-                        {veServicios ? <>
+                        {veCambios ? <>
+                            <Cifra icono="lista" valor={sinDatosA ? "—" : cargandoA ? "…" : cifrasA.total} texto="por atender" alPresionar={() => ir(area.current)} />
+                            <Cifra icono="alerta" valor={sinDatosA ? "—" : cargandoA ? "…" : cifrasA.urgentes} texto="requieren acción" tono="vino" alPresionar={() => ir(area.current)} />
+                            {administracion.cuentas.estado !== "sin-permiso" && <Cifra icono="cuentas" valor={administracion.cuentas.estado === "listo" ? administracion.cuentas.total : administracion.cuentas.estado === "cargando" ? "…" : "—"} texto="cuentas" alPresionar={() => ir(area.current)} />}
+                        </> : veServicios ? <>
                             <Cifra icono="lista" valor={sinDatosServicios(servicios) ? "—" : cifras.total} texto="por atender" alPresionar={() => ir(area.current)} />
                             <Cifra icono="alerta" valor={sinDatosServicios(servicios) ? "—" : cifras.sinAtender + cifras.altasRevision} texto="requieren acción" tono="vino" alPresionar={() => ir(area.current)} />
                         </> : vePrestamos ? <>
@@ -144,7 +159,7 @@ export default function Resumen() {
                             <p className="pz-ayuda">Cada acceso te dice cuánto tienes esperando en esa sección.</p>
                         </div>
                         <ul className="pz-accesos">
-                            {accesos.map((a) => <li key={a.ruta}><Acceso acceso={a} estado={(veServicios && estadoAccesoServicios(a.ruta, servicios)) || (vePrestamos && estadoAccesoPrestamos(a.ruta, prestamos)) || estadoAcceso(a, pendientes, actividades)} /></li>)}
+                            {accesos.map((a) => <li key={a.ruta}><Acceso acceso={a} estado={(veCambios && estadoAccesoAdministracion(a.ruta, administracion)) || (veServicios && estadoAccesoServicios(a.ruta, servicios)) || (vePrestamos && estadoAccesoPrestamos(a.ruta, prestamos)) || estadoAcceso(a, pendientes, actividades)} /></li>)}
                         </ul>
                     </section>
                 )}
@@ -156,12 +171,14 @@ export default function Resumen() {
                             <ListaPendientesEditor key={identidad?.correo} />
                             <TarjetaRecientes editor={editor} />
                         </div>
-                    ) : veServicios ? <ListaServicios datos={servicios} />
+                    ) : veCambios ? <ListaAdministracion datos={administracion} />
+                        : veServicios ? <ListaServicios datos={servicios} />
                         : vePrestamos ? <ListaPrestamos datos={prestamos} />
                         : <ListaPendientes pendientes={pendientes} plazo={plazo} alCambiarPlazo={setPlazo} />}
 
                     <aside className="pz-lateral" aria-label="Tu día">
                         {veContenidos && <TarjetaMisContenidos editor={editor} />}
+                        {veCambios && <TarjetaAdministracion datos={administracion} />}
                         {veServicios && <TarjetaServicios datos={servicios} />}
                         {vePrestamos && <TarjetaPrestamos datos={prestamos} />}
                         {veActividades && (

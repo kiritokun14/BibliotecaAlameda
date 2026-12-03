@@ -2,3 +2,22 @@
 
 /* Sin filas (al día, sin conexión o cargando): el aviso se centra en todo el alto de la tarjeta */
 .rs-vacio-centro { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+/* Resumen de Administración (administracion.tsx, 2 dic 2026): avisos por WhatsApp en una barra por estado */
+.rs-avisos { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--pz-borde, #e2ded5); }
+.rs-avisos__titulo { margin: 0; color: var(--pz-texto); font-size: 13px; font-weight: 700; }
+.rs-avisos__barra { display: flex; gap: 3px; height: 10px; overflow: hidden; border-radius: 999px; background: #f1f0ef; }
+.rs-avisos__parte { min-width: 6px; transform-origin: left; animation: rs-crece 0.6s ease-out backwards; }
+.rs-avisos__parte--entregados { background: var(--pz-primario); }
+.rs-avisos__parte--enviados { background: color-mix(in srgb, var(--pz-primario) 45%, #fff); }
+.rs-avisos__parte--pendientes { background: var(--pz-tono-texto); }
+.rs-avisos__parte--fallidos { background: var(--pz-urgente); }
+.rs-avisos__leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 0; padding: 0; list-style: none; color: var(--pz-texto); font-size: 12.5px; font-weight: 600; }
+.rs-avisos__leyenda li { display: flex; align-items: center; gap: 6px; }
+.rs-avisos__leyenda li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.rs-avisos__dato--entregados::before { background: var(--pz-primario); }
+.rs-avisos__dato--enviados::before { background: color-mix(in srgb, var(--pz-primario) 45%, #fff); }
+.rs-avisos__dato--pendientes::before { background: var(--pz-tono-texto); }
+.rs-avisos__dato--fallidos::before { background: var(--pz-urgente); }
+@keyframes rs-crece { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .rs-avisos__parte { animation: none; } }

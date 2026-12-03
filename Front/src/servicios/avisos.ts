@@ -20,3 +20,14 @@ export const registrarResultadoAviso = (aviso: AvisoManual, estadoEnvio: EstadoA
 export function estadosSiguientes(estado: EstadoAviso): EstadoAviso[] {
     return { pendiente: ['enviado', 'fallido'], enviado: ['entregado', 'fallido'], fallido: ['pendiente'], entregado: [] }[estado] as EstadoAviso[];
 }
+// Todos los avisos (hasta `maximo`), para contar por estado: el servidor los da de 20 en 20
+export async function listarTodosLosAvisos(maximo = 100): Promise<ListaAvisos> {
+    const primera = await listarAvisos(0);
+    const avisos = [...primera.avisos];
+    for (let pagina = 1; avisos.length < primera.total && pagina * 20 < maximo; pagina++) {
+        const siguiente = await listarAvisos(pagina);
+        if (!siguiente.avisos.length) break;
+        avisos.push(...siguiente.avisos);
+    }
+    return { total: primera.total, avisos };
+}
