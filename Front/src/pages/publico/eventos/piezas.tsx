@@ -86,6 +86,7 @@ export function DestacadaEvento({ actividad: a }: { actividad: ActividadAgenda }
             <span className="noticia-principal__textos">
                 <span className="noticia-principal__meta">
                     <span className="evento-pastilla evento-pastilla--claro">{nombreCorto[a.categoria]}</span>
+                    {a.origen && <span className="evento-pastilla evento-pastilla--claro">{a.origen === 'interna' ? 'Interna' : 'Externa'}</span>}
                     Próxima actividad · {fechaCompleta(a.fecha)}
                 </span>
                 <span className="noticia-principal__titulo">{a.titulo}</span>
@@ -109,6 +110,7 @@ export function TarjetaEvento({ actividad: a, hoy, vista = "cuadricula" }: { act
             <span className="tarjeta-noticia__textos">
                 <span className="tarjeta-noticia__meta">
                     <span className="evento-pastilla">{nombreCorto[a.categoria]}</span>
+                    {a.origen && <span className="evento-pastilla" title={a.origen === 'interna' ? 'Actividad de la biblioteca' : 'Actividad propuesta por la comunidad'}>{a.origen === 'interna' ? 'Interna' : 'Externa'}</span>}
                     <span className={`evento-estado evento-estado--${estado.tono}`}>{estado.texto}</span>
                 </span>
                 <span className="tarjeta-noticia__titulo">{a.titulo}</span>

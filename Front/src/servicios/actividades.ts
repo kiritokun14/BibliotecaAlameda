@@ -12,6 +12,7 @@ export interface SesionPublica {
 }
 export interface ActividadPublica extends DatosActividadReal {
     folio: string; slug: string; estado: string; actualizado: string; publicadaEl: string | null;
+    origen?: 'interna' | 'externa' | null;
     sesiones: SesionPublica[];
 }
 export interface ActividadGestion extends ActividadPublica {

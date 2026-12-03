@@ -23,6 +23,7 @@ export const filtrosCategoria: { valor: FiltroCategoria; texto: string }[] = [
 ];
 
 export type ActividadAgenda = {
+    origen?: 'interna' | 'externa' | null;
     sesionId?: string;
     inscripcionAbierta?: boolean;
     id: string; categoria: Categoria; titulo: string; fecha: string; // AAAA-MM-DD

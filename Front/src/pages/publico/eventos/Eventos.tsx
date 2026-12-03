@@ -99,6 +99,7 @@ function Detalle({ actividad: a }: { actividad: ActividadPublica }) {
                 <img className="encabezado-publico__circulo detalle-noticia__circulo--2" src={circulo2} alt="" />
                 <p className="detalle-noticia__meta">
                     <span className="detalle-evento__tipo">{a.tipo || 'Actividad'}</span>
+                    {a.origen && <span className="detalle-evento__tipo">{a.origen === 'interna' ? 'Interna' : 'Externa'}</span>}
                     {proxima && <span>{fechaCompleta(proxima.fecha)} · {proxima.inicio} a {proxima.fin} h</span>}
                 </p>
                 <h1>{a.nombre}</h1>

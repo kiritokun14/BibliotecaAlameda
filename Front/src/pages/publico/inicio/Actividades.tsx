@@ -73,7 +73,7 @@ function aActividades(lista: ActividadPublica[]): Actividad[] {
         const sesion = sesionVigente(a);
         if (!sesion) return [];
         const tipo: TipoActividad = a.tipo === 'Taller' ? 'Taller' : ['Presentación', 'Exposición'].includes(a.tipo) ? 'Agenda cultural' : 'Actividad';
-        return [{ id: a.folio, titulo: a.nombre, tipo, fecha: sesion.fecha,
+        return [{ id: a.folio, titulo: a.nombre, tipo, fecha: sesion.fecha, origen: a.origen,
             horario: `${sesion.inicio} a ${sesion.fin} h`, publico: a.publico, imagen: fotoDeActividad(a.imagen, IMAGEN_TIPO[tipo]) }];
     });
 }
@@ -148,6 +148,7 @@ function Actividades() {
                                     <Etiqueta icono={iconosTipo[actividad.tipo]} className="etiqueta-inicio--dorada">
                                         {actividad.tipo}
                                     </Etiqueta>
+                                    {actividad.origen && <Etiqueta icono={iconoUsuariosEtiqueta} className="etiqueta-inicio--dorada">{actividad.origen === 'interna' ? 'Interna' : 'Externa'}</Etiqueta>}
                                     <h3>
                                         {/* El enlace cubre toda la tarjeta (ver .tarjeta-actividad__enlace::after).
                                             TODO T-052: crear la página /eventos/:id con el detalle */}

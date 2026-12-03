@@ -11,6 +11,7 @@ export function categoriaPublica(tipo: string): Categoria {
 export function sesionesDeAgenda(actividad: ActividadPublica): ActividadAgenda[] {
     return actividad.sesiones.map(sesion => ({
         id: actividad.folio, sesionId: sesion.id, categoria: categoriaPublica(actividad.tipo), titulo: actividad.nombre,
+        origen: actividad.origen,
         fecha: sesion.fecha, horario: `${sesion.inicio} a ${sesion.fin}`, lugar: sesion.espacio,
         publico: actividad.publico, imagen: fotoDeActividad(actividad.imagen, fotoCategoria[categoriaPublica(actividad.tipo)]), resumen: actividad.descripcion,
         descripcion: [actividad.descripcion], cancelada: sesion.estado === 'cancelada',

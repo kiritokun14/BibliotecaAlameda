@@ -38,6 +38,7 @@ export const libros: Libro[] = [
 export type TipoActividad = "Taller" | "Actividad" | "Agenda cultural";
 
 export type Actividad = {
+    origen?: 'interna' | 'externa' | null;
     id: string; // TODO backend: identificador de la actividad (se usa en /eventos/:id)
     tipo: TipoActividad;
     titulo: string;

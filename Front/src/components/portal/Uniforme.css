@@ -64,6 +64,12 @@
   white-space: nowrap;
 }
 
+/* En actividades hay tres etiquetas; deben caber sin cortarse. */
+.pagina-publica .tarjeta-noticia--cuadricula.tarjeta-evento .tarjeta-noticia__meta {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
 /* El botón final siempre abajo */
 .pagina-publica .tarjeta-resena > .boton-lectura,
 .pagina-publica .tarjeta-memoria__contenido > .boton-lectura { margin-top: auto; }
