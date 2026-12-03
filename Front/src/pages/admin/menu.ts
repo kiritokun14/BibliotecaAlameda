@@ -89,7 +89,6 @@ export const SECCIONES_MENU: SeccionMenu[] = [
             { texto: "Cuentas y permisos", ruta: "/admin/administracion/cuentas" },
             { texto: "Fuentes del asistente", ruta: "/admin/administracion/fuentes" },
             { texto: "Estadísticas", ruta: "/admin/administracion/estadisticas" },
-            { texto: "Bitácora de cambios", ruta: "/admin/administracion/bitacora" },
             { texto: "Configuración del portal", ruta: "/admin/administracion/configuracion" },
             { texto: "Estados del sistema", ruta: "/admin/administracion/estados" },
         ],

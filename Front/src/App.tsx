@@ -172,8 +172,6 @@ const FichaPersonal = lazy(() => import("./pages/admin/administracion/CuentasPer
 const PermisosCuenta = lazy(() => import("./pages/admin/administracion/CuentasPermisos.tsx").then(m => ({ default: m.PermisosCuenta })));
 const ResultadoPersonal = lazy(() => import("./pages/admin/administracion/CuentasPermisos.tsx").then(m => ({ default: m.ResultadoPersonal })));
 const EstadisticasAdmin = lazy(() => import("./pages/admin/administracion/Estadisticas.tsx"));
-const BitacoraAdmin = lazy(() => import("./pages/admin/administracion/Bitacora.tsx"));
-const DetalleMovimiento = lazy(() => import("./pages/admin/administracion/Bitacora.tsx").then(m => ({ default: m.DetalleMovimiento })));
 const ConfiguracionAdmin = lazy(() => import("./pages/admin/administracion/Configuracion.tsx"));
 const EstadosSistema = lazy(() => import("./pages/admin/EstadosSistema.tsx"));
 const VistaPreviaEstado = lazy(() => import("./pages/admin/EstadosSistema.tsx").then(m => ({ default: m.VistaPreviaEstado })));
@@ -257,8 +255,6 @@ function App() {
         <Route path="/admin/administracion/cuentas/:id/suspendida" element={<AccesoPanel><ResultadoPersonal tipo="suspendida" /></AccesoPanel>} />
         <Route path="/admin/administracion/cuentas/:id/reactivada" element={<AccesoPanel><ResultadoPersonal tipo="reactivada" /></AccesoPanel>} />
         <Route path="/admin/administracion/estadisticas" element={<AccesoPanel><EstadisticasAdmin /></AccesoPanel>} />
-        <Route path="/admin/administracion/bitacora" element={<AccesoPanel><BitacoraAdmin /></AccesoPanel>} />
-        <Route path="/admin/administracion/bitacora/:folio" element={<AccesoPanel><DetalleMovimiento /></AccesoPanel>} />
         <Route path="/admin/administracion/configuracion" element={<AccesoPanel><ConfiguracionAdmin /></AccesoPanel>} />
         <Route path="/admin/administracion/estados" element={<AccesoPanel><EstadosSistema /></AccesoPanel>} />
         <Route path="/admin/administracion/estados/:estado" element={<AccesoPanel><VistaPreviaEstado /></AccesoPanel>} />

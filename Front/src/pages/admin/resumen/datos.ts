@@ -115,7 +115,6 @@ export const ACCESOS_RAPIDOS: AccesoRapido[] = [
     { titulo: "Configuración", texto: "Datos y horarios", ruta: "/admin/administracion/configuracion", icono: "configuracion" },
     { titulo: "Fuentes", texto: "Lo que sabe el asistente", ruta: "/admin/administracion/fuentes", icono: "fuentes" },
     { titulo: "Estadísticas", texto: "Uso del portal", ruta: "/admin/administracion/estadisticas", icono: "estadisticas" },
-    { titulo: "Bitácora", texto: "Quién cambió qué", ruta: "/admin/administracion/bitacora", icono: "bitacora" },
 ];
 // Cuatro (un renglón): solo las tareas de todos los días de cada cuenta; lo demás está en el menú (Aldahir, 21 nov 2026)
 export const MAXIMO_ACCESOS = 4;

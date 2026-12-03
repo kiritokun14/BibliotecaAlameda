@@ -38,7 +38,6 @@ const PRECARGAS: Record<string, () => void> = {
     "/admin/administracion/cuentas": () => sinError(import("./administracion/CuentasPermisos.tsx")),
     "/admin/administracion/fuentes": () => sinError(import("./comunidad/Fuentes")),
     "/admin/administracion/estadisticas": () => sinError(import("./administracion/Estadisticas.tsx")),
-    "/admin/administracion/bitacora": () => sinError(import("./administracion/Bitacora.tsx")),
     "/admin/administracion/configuracion": () => sinError(import("./administracion/Configuracion.tsx")),
 };
 

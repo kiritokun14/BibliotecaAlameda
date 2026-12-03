@@ -121,7 +121,7 @@ const ESTADOS_FILTRO: { valor: FiltroEstado; texto: string; cumple: (c: CuentaRe
 
 export default function CuentasPermisos() {
     const id = useId();
-    const [tipo, setTipo] = useState<Tipo>("personal");
+    const [tipo, setTipo] = useState<Tipo>("todas");
     const [rol, setRol] = useState<FiltroRol>("todos");
     const [estado, setEstado] = useState<FiltroEstado>("todos");
     const [texto, setTexto] = useState("");

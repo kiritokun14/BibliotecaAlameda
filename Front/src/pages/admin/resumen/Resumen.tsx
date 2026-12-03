@@ -32,7 +32,6 @@ import { Icono } from "./iconos";
 import { Buscador, Cabecera, Chip, Cifra, Enlace, FiltrosAvanzados } from "../piezasPanel";
 import { consultarResumen, listarContenidos, type FilaContenidoApi, type ResumenContenidos } from "../../../servicios/contenidos";
 import { mensajeError } from "../../../servicios/api";
-import { MOVIMIENTOS, fechaHora } from "../administracion/datos";
 import { ListaServicios, TarjetaServicios } from "./servicios";
 import { cifrasServicios, estadoAccesoServicios, sinDatosServicios, textoServicios, useServicios } from "./datosServicios";
 import { ListaPrestamos, TarjetaPrestamos } from "./prestamos";
@@ -59,8 +58,8 @@ export default function Resumen() {
     const accesos = accesosDeLaCuenta(acceso);
     // Las actividades de hoy solo para quien trabaja con actividades; quien administra ve el estado del sistema
     const veActividades = vistaEnlace("/admin/actividades/calendario", acceso) === "enlace";
-    // Sin actividades, quien administra ve los últimos cambios (los mismos de la Bitácora)
-    const veCambios = !veActividades && vistaEnlace("/admin/administracion/bitacora", acceso) === "enlace";
+    // El resumen administrativo conserva prioridad sobre los resúmenes de otros permisos.
+    const veCambios = !veActividades && vistaEnlace("/admin/administracion/cuentas", acceso) === "enlace";
     // Quien redacta (Editor) ve sus contenidos: cifras reales de /contenidos/editor/resumen
     const veContenidos = !veActividades && !veCambios && vistaEnlace("/admin/contenidos/editor", acceso) === "enlace";
     const editor = useContenidosEditor(veContenidos);
@@ -159,23 +158,6 @@ export default function Resumen() {
                         {veContenidos && <TarjetaMisContenidos editor={editor} />}
                         {veServicios && <TarjetaServicios datos={servicios} />}
                         {vePrestamos && <TarjetaPrestamos datos={prestamos} />}
-                        {veCambios && (
-                            <section className="pz-tarjeta pz-tarjeta--actividades" aria-labelledby="pz-cambios">
-                                <Cabecera icono="bitacora" id="pz-cambios" titulo="Últimos cambios" texto="Lo más reciente de la bitácora" />
-                                <ul className="pz-actividades pz-cambios">
-                                    {MOVIMIENTOS.slice(0, 5).map((m) => (
-                                        <li key={m.folio}>
-                                            <div className="pz-actividades__textos">
-                                                <p className="pz-actividades__titulo">{m.accion}</p>
-                                                <p className="pz-actividades__detalle">{m.persona}, {m.modulo}, {fechaHora(m.fecha)}</p>
-                                                {m.tipo === "Sensible" && <div className="pz-actividades__pie"><Chip tono="guinda">Sensible</Chip></div>}
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                                <Enlace ruta="/admin/administracion/bitacora" className="pz-enlace">Ver la bitácora</Enlace>
-                            </section>
-                        )}
                         {veActividades && (
                         <section className="pz-tarjeta pz-tarjeta--actividades" aria-labelledby="pz-actividades">
                             <Cabecera icono="hoy" id="pz-actividades" titulo="Actividades de hoy" texto={textoActividades(momentos, actividades.length)} />
