@@ -1,0 +1,2 @@
+[tool.vercel]
+entrypoint = "Back.main:app"
