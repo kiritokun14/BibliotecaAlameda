@@ -38,9 +38,21 @@ class AsistenteTests(unittest.TestCase):
         self.assertEqual(respuesta.json()['tipo'], 'respuesta')
         self.assertEqual(respuesta.json()['fuentes'][0]['ruta'], '/catalogo')
 
+    def test_vercel_usa_la_guia_si_no_se_configura_url_del_modelo(self):
+        with (
+            patch.dict('os.environ', {'VERCEL': '1'}, clear=True),
+            patch('Back.asistente.load_dotenv'),
+            patch('Back.asistente.httpx.Client') as transporte,
+        ):
+            respuesta = self.consultar('¿Dónde puedo encontrar un libro de botánica?')
+        self.assertEqual(respuesta.json()['fuentes'][0]['ruta'], '/catalogo')
+        transporte.assert_not_called()
+
     def test_sugerencias_y_seguimiento_por_el_historial(self):
         with patch('Back.asistente.elegir_con_lm_studio', return_value=None):
             for pregunta, ruta in (
+                ('¿Cuál es el horario?', '/contacto'),
+                ('¿A qué hora abre la biblioteca hoy?', '/contacto'),
                 ('¿Dónde consulto el HORÁRIO?', '/contacto'),
                 ('¿Cómo saco mi credencial?', '/credencial'),
                 ('¿Qué actividades hay?', '/eventos'),
@@ -51,6 +63,15 @@ class AsistenteTests(unittest.TestCase):
                     self.assertEqual(respuesta.json()['fuentes'][0]['ruta'], ruta)
             respuesta = self.consultar('¿Y dónde lo veo?', [{'autor': 'persona', 'texto': '¿Cómo saco mi credencial?'}])
         self.assertEqual(respuesta.json()['fuentes'][0]['ruta'], '/credencial')
+
+    def test_horario_con_fuente_aprobada_cita_el_extracto(self):
+        contenido = 'El horario de la biblioteca es de lunes a viernes de 8:00 a 19:30 h.'
+        fuente = self.fuente('Horario de la biblioteca', contenido, version=2)
+        self.fuentes.return_value = [fuente]
+        respuesta = self.consultar('¿Cuál es el horario?').json()
+        self.assertEqual(respuesta['parrafos'], [contenido])
+        self.assertEqual(respuesta['fuentes'][0]['id'], fuente['id'])
+        self.assertEqual(respuesta['fuentes'][0]['version'], 2)
 
     def test_orienta_propuestas_de_clubes_y_participacion_con_el_modelo_apagado(self):
         casos = (

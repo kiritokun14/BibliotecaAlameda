@@ -104,15 +104,18 @@ ACLARACIONES = dict.fromkeys(('club', 'club de lectura'), Aclaracion(
 ))
 
 
+CONTACTO_UBICACION = Guia(
+    'Contacto y ubicación', '/contacto',
+    'En Contacto y ubicación puedes consultar el horario publicado, la dirección y los canales de atención de la biblioteca.',
+    ('horario', 'horarios', 'abren', 'abre', 'cierran', 'cierra', 'a que hora', 'ubicacion', 'direccion',
+     'donde queda', 'como llegar', 'a que hora abre', 'a que hora abren', 'a que hora cierra',
+     'a que hora cierran'),
+    requiere_contexto=True,
+)
+
+
 GUIAS = (
-    Guia(
-        'Contacto y ubicación', '/contacto',
-        'En Contacto y ubicación puedes consultar el horario publicado, la dirección y los canales de atención de la biblioteca.',
-        ('horario', 'horarios', 'abren', 'abre', 'cierran', 'cierra', 'a que hora', 'ubicacion', 'direccion',
-         'donde queda', 'como llegar', 'a que hora abre', 'a que hora abren', 'a que hora cierra',
-         'a que hora cierran'),
-        requiere_contexto=True,
-    ),
+    CONTACTO_UBICACION,
     Guia(
         'Contacto y sugerencias', '/contacto',
         'En Contacto y sugerencias encuentras los canales de la biblioteca. Para escribir desde '

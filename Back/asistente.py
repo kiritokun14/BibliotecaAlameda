@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 from supabase import ClientOptions
 
 from Back.asistente_fuentes import consultar_fuentes_rag
-from Back.asistente_guia import ACLARACIONES, GUIAS, NAVEGA_PERFIL, Guia, guias_del_perfil
+from Back.asistente_guia import ACLARACIONES, CONTACTO_UBICACION, GUIAS, NAVEGA_PERFIL, Guia, guias_del_perfil
 from Back.conexion import crear_cliente
 
 
@@ -67,12 +67,16 @@ PALABRAS_COMUNES = DETERMINANTES | frozenset(
     'presentar adonde lugar incluir incluidos aplican aplica del portal tepic vigente vigentes acerca gracias '
     'necesario necesarios necesaria necesarias bibliotecaria bibliotecario reviso revisar checo checar seccion'.split()
 )
+PREGUNTA_HORARIO = r'\b(?:horarios?|a que hora|abren?|cierran?)\b'
+TEMA_HORARIO_BIBLIOTECA = frozenset(
+    'biblioteca solon arguello atencion apertura cierre hoy manana lunes martes miercoles jueves viernes sabado domingo'.split()
+)
 # Para cada aspecto se distingue la expresión de la pregunta y la evidencia en el texto original.
 ASPECTOS = (
     (r'\b(?:requisitos?|documentos?|necesito|me piden|es necesario|que (?:piden|debo (?:llevar|presentar)|hay que llevar))\b',
      r'\b(?:requisitos?|documentos?|identificacion|comprobante|constancia|curp|present\w+|llevar|deber\w+|necesit\w+|obligatori\w+)\b',
      ('requisitos', 'documentos', 'presentar')),
-    (r'\b(?:horarios?|a que hora|abren?|cierran?)\b',
+    (PREGUNTA_HORARIO,
      r'\b(?:horarios?|lunes|martes|miercoles|jueves|viernes|sabados?|domingos?|horas)\b|\d{1,2}:\d{2}',
      ('horario', 'atencion')),
     (r'\b(?:costos?|precio|cuotas?|tarifas?|cuanto (?:cuesta|vale|cobran|pago)|gratis|gratuit\w+)\b',
@@ -242,12 +246,13 @@ def elegir_con_lm_studio(
 ) -> list[Contexto] | None:
     """Devuelve el contexto seleccionado o None cuando el modelo no está disponible."""
     load_dotenv(Path(__file__).with_name('.env'))
+    url_predeterminada = '' if os.getenv('VERCEL') == '1' else 'http://127.0.0.1:1234/v1'
+    base_url = os.getenv('ASISTENTE_LM_URL', url_predeterminada).strip().rstrip('/')
     modelo = os.getenv('ASISTENTE_LM_MODELO', 'google/gemma-4-e4b').strip()
-    if not modelo or not turno_modelo.acquire(blocking=False):
+    if not base_url or not modelo or not turno_modelo.acquire(blocking=False):
         return None
 
     try:
-        base_url = os.getenv('ASISTENTE_LM_URL', 'http://127.0.0.1:1234/v1').strip().rstrip('/')
         token = os.getenv('ASISTENTE_LM_TOKEN', '').strip()
         fragmentos = {f'fuente_{i}': guia for i, guia in enumerate(guias, start=1)}
         esquema = {
@@ -352,6 +357,11 @@ def consultar_asistente(consulta: Consulta, respuesta: Response) -> Orientacion 
             return SinOrientacion(tipo='insuficiente')
         referencias = {fragmento.fuente.id: fragmento.fuente for fragmento in elegidos}
         return Orientacion(parrafos=[f.texto for f in elegidos], fuentes=list(referencias.values()))
+
+    if re.search(PREGUNTA_HORARIO, pregunta) and tema <= TEMA_HORARIO_BIBLIOTECA:
+        return Orientacion(
+            parrafos=[CONTACTO_UBICACION.texto], fuentes=fuentes_de_guias([CONTACTO_UBICACION]),
+        )
 
     # Las guías estáticas orientan la navegación. Los requisitos y datos concretos salen del catálogo aprobado.
     if any(re.search(patron, pregunta) for patron, _, _ in ASPECTOS) and not BUSCA_ENLACE.search(pregunta):
